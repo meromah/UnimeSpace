@@ -37,11 +37,6 @@ body {
    chosen neutral palette, so both need an explicit override to match. */
 :root, :host, .light {
   --ui-bg: #FAF8F6;
-  /* A shade lighter than the page background, warm rather than neutral grey
-     — gives cards/popovers a "lifted paper" feel instead of blending flat
-     into the page or reading as plain light-grey. */
-  --ui-bg-elevated: #FFFDF7;
-  --ui-bg-muted: #F3F0EA;
 }
 
 .dark {
