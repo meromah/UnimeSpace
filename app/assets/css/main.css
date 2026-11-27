@@ -3,17 +3,34 @@
 @plugin "@tailwindcss/typography";
 
 @theme static {
-  --font-sans: 'Public Sans', sans-serif;
+  --font-sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
 
-  --color-green-50: #EFFDF5;
-  --color-green-100: #D9FBE8;
-  --color-green-200: #B3F5D1;
-  --color-green-300: #75EDAE;
-  --color-green-400: #00DC82;
-  --color-green-500: #00C16A;
-  --color-green-600: #00A155;
-  --color-green-700: #007F45;
-  --color-green-800: #016538;
-  --color-green-900: #0A5331;
-  --color-green-950: #052E16;
+  /* Muted umber — primary accent */
+  --color-amber-50: #FAF3E9;
+  --color-amber-100: #F3E4CF;
+  --color-amber-200: #E6CDA6;
+  --color-amber-300: #D6AD78;
+  --color-amber-400: #C58F54;
+  --color-amber-500: #A9713A;
+  --color-amber-600: #8A5A2E;
+  --color-amber-700: #6E4726;
+  --color-amber-800: #573A22;
+  --color-amber-900: #47301F;
+  --color-amber-950: #281A11;
+
+  /* Muted pine — secondary accent */
+  --color-teal-50: #EEF4F1;
+  --color-teal-100: #DCE9E3;
+  --color-teal-200: #B9D3C8;
+  --color-teal-300: #8FB8A8;
+  --color-teal-400: #679C88;
+  --color-teal-500: #46685F;
+  --color-teal-600: #395650;
+  --color-teal-700: #2E4640;
+  --color-teal-800: #253833;
+  --color-teal-900: #1E2D29;
+  --color-teal-950: #101917;
 }
+
+.font-serif { font-family: var(--font-serif); }

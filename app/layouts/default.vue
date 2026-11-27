@@ -1,117 +1,50 @@
 <script setup lang="ts">
-const auth = useAuthStore()
-const route = useRoute()
-
-const navLinks = computed(() => [
-  { label: 'Home', to: '/', active: route.path === '/' },
-  { label: 'Boards', to: '/boards', active: route.path.startsWith('/boards') },
-  { label: 'Tests', to: '/descs', active: route.path.startsWith('/descs') },
-  { label: 'Announcements', to: '/announcements', active: route.path.startsWith('/announcements') }
-])
-
-const accountMenuItems = computed(() => [
-  [
-    { label: auth.user?.name ?? '', type: 'label' as const }
-  ],
-  [
-    { label: 'My profile', icon: 'i-lucide-user', to: `/users/${auth.user?.username}` },
-    { label: 'Account settings', icon: 'i-lucide-settings', to: '/me' },
-    { label: 'My boards', icon: 'i-lucide-message-square', to: '/boards/my' },
-    { label: 'My tests', icon: 'i-lucide-code-2', to: '/descs/my' }
-  ],
-  [
-    { label: 'Log out', icon: 'i-lucide-log-out', onSelect: () => handleLogout() }
-  ]
-])
-
-async function handleLogout() {
-  await auth.logout()
-  await navigateTo('/')
-}
+const mobileNavOpen = ref(false)
 </script>
 
 <template>
   <UApp>
-    <UHeader>
-      <template #left>
+    <div class="min-h-screen grid grid-cols-1 md:grid-cols-12">
+      <div class="md:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 border-b border-default bg-default">
         <NuxtLink
           to="/"
-          class="flex items-center gap-2 font-bold text-lg text-highlighted"
+          class="flex items-center gap-2"
         >
           <UIcon
             name="i-lucide-braces"
-            class="size-6 text-primary"
+            class="size-5 text-primary"
           />
-          Unime Space
+          <span class="font-serif font-semibold text-highlighted">Unime Space</span>
         </NuxtLink>
-      </template>
-
-      <UNavigationMenu :items="navLinks" />
-
-      <template #right>
-        <UColorModeButton />
-
-        <template v-if="auth.isLoggedIn">
-          <UDropdownMenu
-            :items="accountMenuItems"
-            :content="{ align: 'end' }"
-          >
-            <UButton
-              variant="ghost"
-              color="neutral"
-            >
-              <UAvatar
-                :src="auth.user?.avatar?.file_hash ? fileUrl(auth.user.avatar.file_hash, useRuntimeConfig().public.apiBase) ?? undefined : undefined"
-                :alt="auth.user?.name"
-                size="sm"
-              />
-              <span class="hidden sm:inline">{{ auth.user?.username }}</span>
-            </UButton>
-          </UDropdownMenu>
-        </template>
-        <template v-else>
-          <UButton
-            to="/login"
-            color="neutral"
-            variant="ghost"
-          >
-            Log in
-          </UButton>
-          <UButton to="/register">
-            Sign up
-          </UButton>
-        </template>
-      </template>
-    </UHeader>
-
-    <UMain>
-      <NuxtPage />
-    </UMain>
-
-    <UFooter>
-      <template #left>
-        <p class="text-sm text-muted">
-          © {{ new Date().getFullYear() }} Unime Space
-        </p>
-      </template>
-      <template #right>
         <UButton
-          to="/terms"
-          variant="link"
+          icon="i-lucide-menu"
           color="neutral"
-          size="sm"
-        >
-          Terms
-        </UButton>
-        <UButton
-          to="/contact"
-          variant="link"
-          color="neutral"
-          size="sm"
-        >
-          Contact
-        </UButton>
-      </template>
-    </UFooter>
+          variant="ghost"
+          aria-label="Open menu"
+          @click="mobileNavOpen = true"
+        />
+      </div>
+
+      <USlideover
+        v-model:open="mobileNavOpen"
+        side="left"
+      >
+        <template #content>
+          <NavSidebarNav />
+        </template>
+      </USlideover>
+
+      <aside class="hidden md:block md:col-span-4 lg:col-span-3 border-r border-default md:h-screen md:sticky md:top-0 overflow-y-auto">
+        <NavSidebarNav />
+      </aside>
+
+      <main class="col-span-1 md:col-span-8 lg:col-span-6 border-r border-default min-h-screen">
+        <NuxtPage />
+      </main>
+
+      <aside class="hidden lg:block lg:col-span-3 lg:h-screen lg:sticky lg:top-0 overflow-y-auto">
+        <NavAsideSidebar />
+      </aside>
+    </div>
   </UApp>
 </template>
