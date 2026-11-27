@@ -74,7 +74,7 @@ async function deleteBoard() {
 
 <template>
   <div>
-    <UContainer class="pt-4">
+    <UContainer class="py-4 space-y-6">
       <UButton
         to="/boards"
         variant="link"
@@ -85,68 +85,70 @@ async function deleteBoard() {
       >
         All boards
       </UButton>
-    </UContainer>
-    <div
-      class="h-40 sm:h-56 bg-elevated bg-cover bg-center"
-      :style="bannerUrl ? { backgroundImage: `url(${bannerUrl})` } : {}"
-    />
 
-    <UContainer class="py-6 space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-end gap-4 -mt-16">
-        <UAvatar
-          :src="avatarUrl"
-          :alt="board.name"
-          size="3xl"
-          class="ring-4 ring-default"
+      <div class="rounded-xl border border-default shadow-sm overflow-hidden bg-default">
+        <div
+          class="h-32 sm:h-44 bg-cover bg-center"
+          :class="!bannerUrl && 'bg-gradient-to-br from-indigo-400 via-indigo-500 to-indigo-700'"
+          :style="bannerUrl ? { backgroundImage: `url(${bannerUrl})` } : {}"
         />
-        <div class="flex-1 min-w-0">
-          <h1 class="text-2xl font-bold">
-            {{ board.name }}
-          </h1>
-          <p class="text-muted text-sm">
-            {{ board.posts_count }} posts · {{ board.subscribers_count }} subscribers
+
+        <div class="p-4 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-end gap-4 -mt-14 sm:-mt-16">
+            <UAvatar
+              :src="avatarUrl"
+              :alt="board.name"
+              size="3xl"
+              class="ring-4 ring-default bg-default"
+            />
+            <div class="flex-1 min-w-0">
+              <h1 class="text-2xl font-bold">
+                {{ board.name }}
+              </h1>
+              <p class="text-muted text-sm">
+                {{ board.posts_count }} posts · {{ board.subscribers_count }} subscribers
+              </p>
+            </div>
+            <div class="flex gap-2">
+              <template v-if="isAuthor">
+                <UButton
+                  :to="`/boards/${board.name}/edit`"
+                  variant="subtle"
+                  color="neutral"
+                  icon="i-lucide-pencil"
+                >
+                  Edit
+                </UButton>
+                <UButton
+                  variant="subtle"
+                  color="error"
+                  icon="i-lucide-trash-2"
+                  :loading="deleting"
+                  @click="deleteBoard"
+                >
+                  Delete
+                </UButton>
+              </template>
+              <UButton
+                v-else
+                :color="subscribed ? 'neutral' : 'primary'"
+                :variant="subscribed ? 'subtle' : 'solid'"
+                :loading="subscribing"
+                @click="toggleSubscribe"
+              >
+                {{ subscribed ? 'Subscribed' : 'Subscribe' }}
+              </UButton>
+            </div>
+          </div>
+
+          <p
+            v-if="board.description"
+            class="text-sm whitespace-pre-line"
+          >
+            {{ board.description }}
           </p>
         </div>
-        <div class="flex gap-2">
-          <template v-if="isAuthor">
-            <UButton
-              :to="`/boards/${board.name}/edit`"
-              variant="subtle"
-              color="neutral"
-              icon="i-lucide-pencil"
-            >
-              Edit
-            </UButton>
-            <UButton
-              variant="subtle"
-              color="error"
-              icon="i-lucide-trash-2"
-              :loading="deleting"
-              @click="deleteBoard"
-            >
-              Delete
-            </UButton>
-          </template>
-          <UButton
-            v-else
-            :color="subscribed ? 'neutral' : 'primary'"
-            :variant="subscribed ? 'subtle' : 'solid'"
-            :loading="subscribing"
-            @click="toggleSubscribe"
-          >
-            {{ subscribed ? 'Subscribed' : 'Subscribe' }}
-          </UButton>
-        </div>
       </div>
-
-      <p
-        v-if="board.description"
-        class="text-sm whitespace-pre-line"
-      >
-        {{ board.description }}
-      </p>
-
-      <USeparator />
 
       <div class="flex items-center justify-between">
         <UTabs
