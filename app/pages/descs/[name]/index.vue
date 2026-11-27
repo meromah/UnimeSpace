@@ -63,7 +63,7 @@ async function toggleSubscribe() {
 
 <template>
   <div v-if="data?.data">
-    <UContainer class="pt-4">
+    <UContainer class="py-4 space-y-6">
       <UButton
         to="/descs"
         variant="link"
@@ -74,64 +74,69 @@ async function toggleSubscribe() {
       >
         All tests
       </UButton>
-    </UContainer>
-    <div
-      class="h-40 sm:h-56 bg-elevated bg-cover bg-center"
-      :style="banner ? `background-image:url(${banner})` : ''"
-    />
-    <UContainer class="py-6 space-y-6">
-      <div class="flex flex-wrap items-start justify-between gap-4 -mt-12">
-        <div class="flex items-end gap-4">
-          <UAvatar
-            :src="avatar"
-            :alt="data.data.name"
-            icon="i-lucide-code-2"
-            size="3xl"
-            class="ring-4 ring-default"
-          />
-          <div>
-            <h1 class="text-2xl font-bold">
-              {{ data.data.name }}
-            </h1>
-            <p class="text-sm text-muted">
-              {{ data.data.tests_count }} tests · {{ data.data.subscribers_count }} subscribers
-            </p>
+
+      <div class="rounded-xl border border-default shadow-sm overflow-hidden bg-default">
+        <div
+          class="h-32 sm:h-44 bg-cover bg-center"
+          :class="!banner && 'bg-gradient-to-br from-purple-500 via-purple-600 to-pink-600'"
+          :style="banner ? `background-image:url(${banner})` : ''"
+        />
+
+        <div class="p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-4 -mt-12 sm:-mt-14">
+            <div class="flex items-end gap-4">
+              <UAvatar
+                :src="avatar"
+                :alt="data.data.name"
+                icon="i-lucide-code-2"
+                size="3xl"
+                class="ring-4 ring-default bg-default"
+              />
+              <div>
+                <h1 class="text-2xl font-bold">
+                  {{ data.data.name }}
+                </h1>
+                <p class="text-sm text-muted">
+                  {{ data.data.tests_count }} tests · {{ data.data.subscribers_count }} subscribers
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <UButton
+                v-if="isAuthor"
+                :to="`/descs/${name}/edit`"
+                variant="subtle"
+                color="neutral"
+                icon="i-lucide-settings"
+              >
+                Manage
+              </UButton>
+              <UButton
+                :color="data.subscribed ? 'neutral' : 'primary'"
+                :variant="data.subscribed ? 'subtle' : 'solid'"
+                :loading="subscribing"
+                @click="toggleSubscribe"
+              >
+                {{ data.subscribed ? 'Subscribed' : 'Subscribe' }}
+              </UButton>
+              <UButton
+                v-if="auth.isLoggedIn"
+                :to="`/descs/${name}/tests/create`"
+                icon="i-lucide-plus"
+              >
+                New test
+              </UButton>
+            </div>
           </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <UButton
-            v-if="isAuthor"
-            :to="`/descs/${name}/edit`"
-            variant="subtle"
-            color="neutral"
-            icon="i-lucide-settings"
+
+          <p
+            v-if="data.data.description"
+            class="text-muted"
           >
-            Manage
-          </UButton>
-          <UButton
-            :color="data.subscribed ? 'neutral' : 'primary'"
-            :variant="data.subscribed ? 'subtle' : 'solid'"
-            :loading="subscribing"
-            @click="toggleSubscribe"
-          >
-            {{ data.subscribed ? 'Subscribed' : 'Subscribe' }}
-          </UButton>
-          <UButton
-            v-if="auth.isLoggedIn"
-            :to="`/descs/${name}/tests/create`"
-            icon="i-lucide-plus"
-          >
-            New test
-          </UButton>
+            {{ data.data.description }}
+          </p>
         </div>
       </div>
-
-      <p
-        v-if="data.data.description"
-        class="text-muted"
-      >
-        {{ data.data.description }}
-      </p>
 
       <UAlert
         v-if="isAuthor && draftsData?.data?.length"
