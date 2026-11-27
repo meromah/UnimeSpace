@@ -1,0 +1,332 @@
+<script setup lang="ts">
+definePageMeta({ middleware: 'auth' })
+
+const route = useRoute()
+const api = useApi()
+const toast = useToast()
+
+const descName = route.params.name as string
+const testId = Number(route.params.test)
+
+const { data: testData } = await useAsyncData(`take-test-${testId}`, () =>
+  api<{ data: Test }>(`/descs/${descName}/tests/${testId}`)
+)
+if (!testData.value?.data) {
+  throw createError({ statusCode: 404, statusMessage: 'Test not found' })
+}
+const test = computed(() => testData.value!.data)
+useSeoMeta({ title: () => `Taking: ${test.value.title}` })
+
+const { data: questionsData } = await useAsyncData(`take-test-${testId}-questions`, () =>
+  api<{ data: Question[] }>(`/tests/${testId}/questions`)
+)
+const questions = computed(() => questionsData.value?.data ?? [])
+
+const attemptKey = `unime:attempt:${testId}`
+const answersKey = `unime:answers:${testId}`
+
+const startedAt = ref<number | null>(null)
+const answers = reactive<Record<number, number[] | string>>({})
+const currentIndex = ref(0)
+const submitting = ref(false)
+const quitting = ref(false)
+const submitResult = ref<SubmitTestResponse | null>(null)
+const now = ref(Date.now())
+let timer: ReturnType<typeof setInterval> | undefined
+
+onMounted(async () => {
+  timer = setInterval(() => { now.value = Date.now() }, 1000)
+
+  const savedAttempt = localStorage.getItem(attemptKey)
+  if (savedAttempt) {
+    startedAt.value = JSON.parse(savedAttempt).startedAt
+  } else {
+    try {
+      await api(`/descs/${descName}/tests/${testId}/start`, { method: 'POST', body: {} })
+    } catch {
+      // Continue anyway — the local timer is our source of truth for the UI regardless.
+    }
+    startedAt.value = Date.now()
+    localStorage.setItem(attemptKey, JSON.stringify({ startedAt: startedAt.value }))
+  }
+
+  const savedAnswers = localStorage.getItem(answersKey)
+  if (savedAnswers) {
+    try {
+      Object.assign(answers, JSON.parse(savedAnswers))
+    } catch {
+      // ignore corrupt local state
+    }
+  }
+})
+
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
+
+watch(answers, () => {
+  if (import.meta.client) localStorage.setItem(answersKey, JSON.stringify(answers))
+}, { deep: true })
+
+const deadline = computed(() => (test.value.duration && startedAt.value) ? startedAt.value + test.value.duration * 1000 : null)
+const remainingMs = computed(() => deadline.value ? Math.max(0, deadline.value - now.value) : null)
+const timeUp = computed(() => remainingMs.value !== null && remainingMs.value <= 0)
+const remainingLabel = computed(() => {
+  if (remainingMs.value === null) return null
+  const totalSeconds = Math.floor(remainingMs.value / 1000)
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+})
+
+const currentQuestion = computed(() => questions.value[currentIndex.value])
+
+function isSelected(question: Question, optionId: number) {
+  return ((answers[question.id] as number[]) ?? []).includes(optionId)
+}
+
+function toggleOption(question: Question, optionId: number) {
+  const current = (answers[question.id] as number[]) ?? []
+  answers[question.id] = current.includes(optionId)
+    ? current.filter(id => id !== optionId)
+    : [...current, optionId]
+}
+
+function answeredCount() {
+  return questions.value.filter((q) => {
+    const a = answers[q.id]
+    return q.question_type_id === QUESTION_TYPE.MCQ ? Array.isArray(a) && a.length > 0 : !!a
+  }).length
+}
+
+const showSubmitConfirm = ref(false)
+
+async function submitTest() {
+  submitting.value = true
+  try {
+    const submission: Record<number, number[] | string> = {}
+    for (const q of questions.value) {
+      submission[q.id] = answers[q.id] ?? (q.question_type_id === QUESTION_TYPE.MCQ ? [] : '')
+    }
+    const res = await api<SubmitTestResponse>(`/descs/${descName}/tests/${testId}/submit`, {
+      method: 'POST',
+      body: { submission }
+    })
+    submitResult.value = res
+    localStorage.removeItem(attemptKey)
+    localStorage.removeItem(answersKey)
+  } catch (error) {
+    toast.add({
+      title: 'Could not submit',
+      description: apiErrorMessage(error, 'Your time may have expired, or something went wrong. Please try again.'),
+      color: 'error'
+    })
+  } finally {
+    submitting.value = false
+    showSubmitConfirm.value = false
+  }
+}
+
+async function quitTest() {
+  quitting.value = true
+  try {
+    await api(`/descs/${descName}/tests/${testId}/quit`, { method: 'POST', body: {} })
+  } catch {
+    // best-effort
+  } finally {
+    localStorage.removeItem(attemptKey)
+    localStorage.removeItem(answersKey)
+    await navigateTo(`/descs/${descName}/tests/${testId}`)
+  }
+}
+</script>
+
+<template>
+  <UContainer
+    v-if="test"
+    class="py-8 max-w-3xl space-y-6"
+  >
+    <div
+      v-if="!submitResult"
+      class="space-y-6"
+    >
+      <div class="flex items-center justify-between sticky top-0 bg-default/95 backdrop-blur z-10 py-2">
+        <div>
+          <h1 class="text-lg font-bold">
+            {{ test.title }}
+          </h1>
+          <p class="text-xs text-muted">
+            {{ answeredCount() }} / {{ questions.length }} answered
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <UBadge
+            v-if="remainingLabel"
+            :color="timeUp ? 'error' : 'neutral'"
+            variant="subtle"
+            size="lg"
+          >
+            <UIcon
+              name="i-lucide-clock"
+              class="mr-1"
+            />{{ remainingLabel }}
+          </UBadge>
+          <UButton
+            variant="ghost"
+            color="neutral"
+            :loading="quitting"
+            @click="quitTest"
+          >
+            Quit
+          </UButton>
+        </div>
+      </div>
+
+      <UAlert
+        v-if="timeUp"
+        icon="i-lucide-alarm-clock"
+        color="error"
+        variant="subtle"
+        title="Time's up"
+        description="Submit now — your answers are saved locally but the server may reject a late submission."
+      />
+
+      <div class="flex flex-wrap gap-2">
+        <UButton
+          v-for="(q, i) in questions"
+          :key="q.id"
+          size="sm"
+          :variant="i === currentIndex ? 'solid' : 'subtle'"
+          :color="(q.question_type_id === QUESTION_TYPE.MCQ ? Array.isArray(answers[q.id]) && (answers[q.id] as number[]).length > 0 : !!answers[q.id]) ? 'success' : 'neutral'"
+          @click="currentIndex = i"
+        >
+          {{ i + 1 }}
+        </UButton>
+      </div>
+
+      <UCard v-if="currentQuestion">
+        <template #header>
+          <div class="flex items-center justify-between">
+            <span class="font-medium">Question {{ currentIndex + 1 }} of {{ questions.length }}</span>
+            <UBadge variant="subtle">
+              {{ currentQuestion.point }} pt
+            </UBadge>
+          </div>
+        </template>
+
+        <p class="whitespace-pre-wrap mb-4">
+          {{ currentQuestion.body }}
+        </p>
+
+        <div v-if="currentQuestion.question_type_id === QUESTION_TYPE.MCQ" class="space-y-2">
+          <label
+            v-for="option in currentQuestion.options"
+            :key="option.id"
+            class="flex items-center gap-2 p-2 rounded-lg border border-default cursor-pointer hover:bg-elevated"
+          >
+            <UCheckbox
+              :model-value="isSelected(currentQuestion, option.id)"
+              @update:model-value="toggleOption(currentQuestion, option.id)"
+            />
+            <span>{{ option.body }}</span>
+          </label>
+        </div>
+
+        <TestCodeAnswerEditor
+          v-else-if="currentQuestion.question_type_id === QUESTION_TYPE.CODE"
+          v-model="answers[currentQuestion.id] as string"
+          :question="currentQuestion"
+        />
+
+        <div class="flex items-center justify-between mt-6">
+          <UButton
+            variant="subtle"
+            color="neutral"
+            icon="i-lucide-arrow-left"
+            :disabled="currentIndex === 0"
+            @click="currentIndex--"
+          >
+            Previous
+          </UButton>
+          <UButton
+            v-if="currentIndex < questions.length - 1"
+            trailing-icon="i-lucide-arrow-right"
+            @click="currentIndex++"
+          >
+            Next
+          </UButton>
+          <UButton
+            v-else
+            color="primary"
+            icon="i-lucide-check"
+            @click="showSubmitConfirm = true"
+          >
+            Submit test
+          </UButton>
+        </div>
+      </UCard>
+    </div>
+
+    <div
+      v-else
+      class="space-y-6"
+    >
+      <UCard>
+        <template #header>
+          <h1 class="text-xl font-bold">
+            Results
+          </h1>
+        </template>
+        <div class="flex items-center gap-6">
+          <div class="text-center">
+            <p class="text-3xl font-bold">
+              {{ Math.round(submitResult.score) }}%
+            </p>
+            <p class="text-xs text-muted">
+              Score
+            </p>
+          </div>
+          <div class="text-center">
+            <p class="text-3xl font-bold">
+              {{ submitResult.num_correct_answers }}
+            </p>
+            <p class="text-xs text-muted">
+              Correct
+            </p>
+          </div>
+        </div>
+      </UCard>
+
+      <UCard
+        v-for="question in questions"
+        :key="question.id"
+      >
+        <template #header>
+          <span class="font-medium">{{ question.body }}</span>
+        </template>
+        <pre class="text-xs bg-elevated rounded-lg p-3 overflow-x-auto">{{ submitResult.data[question.id] }}</pre>
+      </UCard>
+
+      <UButton :to="`/descs/${descName}/tests/${testId}`" variant="subtle" color="neutral">
+        Back to test
+      </UButton>
+    </div>
+
+    <UModal v-model:open="showSubmitConfirm" title="Submit this test?">
+      <template #body>
+        <p class="text-sm text-muted">
+          You've answered {{ answeredCount() }} of {{ questions.length }} questions. Once submitted, you can't
+          change your answers.
+        </p>
+      </template>
+      <template #footer>
+        <UButton variant="ghost" color="neutral" @click="showSubmitConfirm = false">
+          Keep working
+        </UButton>
+        <UButton :loading="submitting" @click="submitTest">
+          Submit
+        </UButton>
+      </template>
+    </UModal>
+  </UContainer>
+</template>
