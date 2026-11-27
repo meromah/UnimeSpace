@@ -26,16 +26,14 @@ export default defineNuxtConfig({
 
   routeRules: {
     '/': { prerender: false },
-    // Public read-only listing/detail pages: SSR'd fresh on every request for SEO,
-    // not statically prerendered (content changes constantly).
-    '/boards/**': { swr: 30 },
-    '/descs/**': { swr: 30 },
+    // Nearly every /boards/** and /descs/** page renders personalized state
+    // (subscribed, youLiked, author-only edit buttons) baked into the HTML,
+    // so caching them by URL alone would leak one user's view to everyone
+    // else hitting the same URL within the cache window. Left as plain
+    // per-request SSR instead — already fully server-rendered for SEO,
+    // just not cached across different users/sessions.
     '/announcements': { swr: 60 },
-    '/terms': { swr: 3600 },
-    // Auth + account pages are fully dynamic/private, never cached.
-    '/login': { swr: false },
-    '/register': { swr: false },
-    '/me/**': { ssr: true }
+    '/terms': { swr: 3600 }
   },
 
   compatibilityDate: '2026-06-30',
