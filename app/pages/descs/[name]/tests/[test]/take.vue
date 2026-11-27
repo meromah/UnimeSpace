@@ -101,6 +101,26 @@ function answeredCount() {
 
 const showSubmitConfirm = ref(false)
 
+// MCQ review: cross-reference against the options already fetched via
+// indexByTest (no is_correct field for non-authors) rather than re-fetching
+// from the raw options endpoint, which is author-gated and would leak the
+// answer key to every test-taker if it weren't.
+function mcqOptionStatus(questionId: number, optionId: number): 'correct' | 'incorrect' | 'missed' | 'neutral' {
+  const result = submitResult.value?.data[questionId] as { correct_options?: number[], incorrect_options?: number[], missed_options?: number[] } | undefined
+  if (!result) return 'neutral'
+  if (result.correct_options?.includes(optionId)) return 'correct'
+  if (result.incorrect_options?.includes(optionId)) return 'incorrect'
+  if (result.missed_options?.includes(optionId)) return 'missed'
+  return 'neutral'
+}
+
+interface CodeTestcaseResult { stdout?: { success: boolean, output?: unknown, expected?: unknown, error?: string } }
+
+function codeTestcaseResults(questionId: number): CodeTestcaseResult[] {
+  const result = submitResult.value?.data[questionId]
+  return Array.isArray(result) ? result as CodeTestcaseResult[] : []
+}
+
 async function submitTest() {
   submitting.value = true
   try {
@@ -304,7 +324,83 @@ async function quitTest() {
         <template #header>
           <span class="font-medium">{{ question.body }}</span>
         </template>
-        <pre class="text-xs bg-elevated rounded-lg p-3 overflow-x-auto">{{ submitResult.data[question.id] }}</pre>
+
+        <!-- MCQ: show each option with correct/incorrect/missed status -->
+        <div
+          v-if="question.question_type_id === QUESTION_TYPE.MCQ"
+          class="space-y-2"
+        >
+          <div
+            v-for="option in question.options"
+            :key="option.id"
+            class="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
+            :class="{
+              'border-success bg-success/10': mcqOptionStatus(question.id, option.id) === 'correct',
+              'border-error bg-error/10': mcqOptionStatus(question.id, option.id) === 'incorrect',
+              'border-warning bg-warning/10': mcqOptionStatus(question.id, option.id) === 'missed',
+              'border-default': mcqOptionStatus(question.id, option.id) === 'neutral'
+            }"
+          >
+            <UIcon
+              v-if="mcqOptionStatus(question.id, option.id) === 'correct'"
+              name="i-lucide-check-circle"
+              class="text-success shrink-0"
+            />
+            <UIcon
+              v-else-if="mcqOptionStatus(question.id, option.id) === 'incorrect'"
+              name="i-lucide-x-circle"
+              class="text-error shrink-0"
+            />
+            <UIcon
+              v-else-if="mcqOptionStatus(question.id, option.id) === 'missed'"
+              name="i-lucide-circle-alert"
+              class="text-warning shrink-0"
+            />
+            <UIcon
+              v-else
+              name="i-lucide-circle"
+              class="text-muted shrink-0"
+            />
+            <span>{{ option.body }}</span>
+            <UBadge
+              v-if="mcqOptionStatus(question.id, option.id) === 'missed'"
+              size="sm"
+              color="warning"
+              variant="subtle"
+              class="ml-auto"
+            >
+              Correct answer — not selected
+            </UBadge>
+          </div>
+        </div>
+
+        <!-- Code: per-testcase pass/fail -->
+        <div
+          v-else
+          class="space-y-1"
+        >
+          <div
+            v-for="(result, i) in codeTestcaseResults(question.id)"
+            :key="i"
+            class="text-sm flex items-center gap-2"
+          >
+            <UIcon
+              :name="result.stdout?.success ? 'i-lucide-check-circle' : 'i-lucide-x-circle'"
+              :class="result.stdout?.success ? 'text-success' : 'text-error'"
+            />
+            <span>Test case {{ i + 1 }}: {{ result.stdout?.success ? 'Passed' : 'Failed' }}</span>
+            <span
+              v-if="!result.stdout?.success && result.stdout?.error"
+              class="text-muted font-mono text-xs"
+            >{{ result.stdout.error }}</span>
+          </div>
+          <p
+            v-if="!codeTestcaseResults(question.id).length"
+            class="text-sm text-muted"
+          >
+            No result recorded for this question.
+          </p>
+        </div>
       </UCard>
 
       <UButton :to="`/descs/${descName}/tests/${testId}`" variant="subtle" color="neutral">
