@@ -83,7 +83,7 @@ async function toggleSubscribe() {
         />
 
         <div class="p-4 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-start justify-between gap-4 -mt-12 sm:-mt-14">
+          <div class="flex flex-wrap items-end justify-between gap-4 -mt-12 sm:-mt-14">
             <div class="flex items-end gap-4">
               <UAvatar
                 :src="avatar"
