@@ -34,3 +34,22 @@
 }
 
 .font-serif { font-family: var(--font-serif); }
+
+/* Moderate Nuxt UI's default backgrounds/text: light mode hardcodes pure
+   #fff regardless of the neutral palette chosen, and dark mode's neutral-900
+   (stone-900 ≈ #1c1917) reads as near-black with harsh pure-white text on
+   top — both too extreme. Override with softer, warmer values. */
+:root, :host, .light {
+  --ui-bg: #F5F0E4;
+  --ui-bg-muted: #EDE6D3;
+  --ui-bg-elevated: #F9F5EB;
+  --ui-bg-accented: #E2D9C0;
+}
+
+.dark {
+  --ui-bg: #2A2620;
+  --ui-bg-muted: #322D25;
+  --ui-bg-elevated: #34302A;
+  --ui-bg-accented: #3D3830;
+  --ui-text-highlighted: #ECE4D3;
+}
