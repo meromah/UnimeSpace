@@ -130,24 +130,20 @@ async function submitReset(event: FormSubmitEvent<z.output<typeof resetSchema>>)
         label="New password"
         name="new_password"
       >
-        <UInput
+        <PasswordInput
           v-model="resetState.new_password"
-          type="password"
           placeholder="At least 8 characters"
           autocomplete="new-password"
-          class="w-full"
         />
       </UFormField>
       <UFormField
         label="Confirm new password"
         name="new_password_confirmation"
       >
-        <UInput
+        <PasswordInput
           v-model="resetState.new_password_confirmation"
-          type="password"
           placeholder="Re-enter your new password"
           autocomplete="new-password"
-          class="w-full"
         />
       </UFormField>
       <UButton

@@ -73,12 +73,10 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         label="Password"
         name="password"
       >
-        <UInput
+        <PasswordInput
           v-model="state.password"
-          type="password"
           placeholder="Enter your password"
           autocomplete="current-password"
-          class="w-full"
         />
       </UFormField>
 

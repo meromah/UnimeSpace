@@ -235,12 +235,10 @@ async function submitDetails(event: FormSubmitEvent<z.output<typeof detailsSchem
         label="Password"
         name="password"
       >
-        <UInput
+        <PasswordInput
           v-model="detailsState.password"
-          type="password"
           placeholder="At least 8 characters"
           autocomplete="new-password"
-          class="w-full"
         />
       </UFormField>
 
@@ -248,12 +246,10 @@ async function submitDetails(event: FormSubmitEvent<z.output<typeof detailsSchem
         label="Confirm password"
         name="password_confirmation"
       >
-        <UInput
+        <PasswordInput
           v-model="detailsState.password_confirmation"
-          type="password"
           placeholder="Re-enter your password"
           autocomplete="new-password"
-          class="w-full"
         />
       </UFormField>
 
