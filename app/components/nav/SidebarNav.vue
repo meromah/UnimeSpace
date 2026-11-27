@@ -52,7 +52,7 @@ function isActive(path: string) {
         name="i-lucide-braces"
         class="size-6 text-primary shrink-0"
       />
-      <span class="font-serif text-lg font-semibold text-highlighted">Unime Space</span>
+      <span class="text-lg font-semibold text-highlighted">Unime Space</span>
     </NuxtLink>
 
     <div class="flex-1 overflow-y-auto px-3 py-4 space-y-1">

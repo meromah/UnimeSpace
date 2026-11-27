@@ -14,7 +14,7 @@ const mobileNavOpen = ref(false)
             name="i-lucide-braces"
             class="size-5 text-primary"
           />
-          <span class="font-serif font-semibold text-highlighted">Unime Space</span>
+          <span class="font-semibold text-highlighted">Unime Space</span>
         </NuxtLink>
         <UButton
           icon="i-lucide-menu"

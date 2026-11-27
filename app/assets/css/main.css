@@ -1,65 +1,47 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap");
 @import "tailwindcss";
 @import "@nuxt/ui";
 @plugin "@tailwindcss/typography";
 
 @theme static {
-  --font-sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'Roboto Mono', monospace;
 
-  /* Muted umber — primary accent */
-  --color-amber-50: #FAF3E9;
-  --color-amber-100: #F3E4CF;
-  --color-amber-200: #E6CDA6;
-  --color-amber-300: #D6AD78;
-  --color-amber-400: #C58F54;
-  --color-amber-500: #A9713A;
-  --color-amber-600: #8A5A2E;
-  --color-amber-700: #6E4726;
-  --color-amber-800: #573A22;
-  --color-amber-900: #47301F;
-  --color-amber-950: #281A11;
+  /* Indigo — primary accent, matches the reference app's #1901ad exactly at 500 */
+  --color-indigo-50: #EDE9FB;
+  --color-indigo-100: #DCD3F7;
+  --color-indigo-200: #B8A7EF;
+  --color-indigo-300: #9478E5;
+  --color-indigo-400: #6E4CD9;
+  --color-indigo-500: #1901AD;
+  --color-indigo-600: #150191;
+  --color-indigo-700: #110175;
+  --color-indigo-800: #0D015C;
+  --color-indigo-900: #0A0148;
+  --color-indigo-950: #06012C;
 
-  /* Muted pine — secondary accent */
-  --color-teal-50: #EEF4F1;
-  --color-teal-100: #DCE9E3;
-  --color-teal-200: #B9D3C8;
-  --color-teal-300: #8FB8A8;
-  --color-teal-400: #679C88;
-  --color-teal-500: #46685F;
-  --color-teal-600: #395650;
-  --color-teal-700: #2E4640;
-  --color-teal-800: #253833;
-  --color-teal-900: #1E2D29;
-  --color-teal-950: #101917;
+  --radius: 0.5rem;
 }
 
-.font-serif { font-family: var(--font-serif); }
+body {
+  font-size: 0.875rem;
+}
 
-/* Moderate Nuxt UI's default backgrounds/text: light mode hardcodes pure
-   #fff regardless of the neutral palette chosen, and dark mode's neutral-900
-   (stone-900 ≈ #1c1917) reads as near-black with harsh pure-white text on
-   top — both too extreme. Override with softer, warmer values. */
+/* Reference app's --primary-bg / dark:bg-neutral-950 — Nuxt UI hardcodes
+   light --ui-bg to literal #fff and dark to neutral-900 regardless of the
+   chosen neutral palette, so both need an explicit override to match. */
 :root, :host, .light {
-  --ui-bg: #F5F0E4;
-  --ui-bg-muted: #EDE6D3;
-  --ui-bg-elevated: #F9F5EB;
-  --ui-bg-accented: #E2D9C0;
-  /* Tailwind's stone-200/300 no longer contrast enough against this warmer,
-     darker-than-white background — borders were nearly invisible. */
-  --ui-border: #D9CCA9;
-  --ui-border-muted: #E2D6B8;
-  --ui-border-accented: #C4B48A;
+  --ui-bg: #FAF8F6;
 }
 
 .dark {
-  --ui-bg: #2A2620;
-  --ui-bg-muted: #322D25;
-  --ui-bg-elevated: #34302A;
-  --ui-bg-accented: #3D3830;
-  --ui-text-highlighted: #ECE4D3;
-  /* stone-800 is nearly the same value as the new --ui-bg here — same
-     invisible-border problem as light mode, just in the other direction. */
-  --ui-border: #4A4336;
-  --ui-border-muted: #3D3830;
-  --ui-border-accented: #59503F;
+  --ui-bg: var(--ui-color-neutral-950);
+}
+
+/* Utility classes ported from the reference app, for reuse as this design
+   gets applied to more pages. */
+.accent-text {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  opacity: 0.6;
 }
