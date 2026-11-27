@@ -4,7 +4,7 @@ const mobileNavOpen = ref(false)
 
 <template>
   <UApp>
-    <div class="min-h-screen grid grid-cols-1 md:grid-cols-12">
+    <div class="min-h-screen grid grid-cols-1 md:grid-cols-12 bg-default text-default">
       <div class="md:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 border-b border-default bg-default">
         <NuxtLink
           to="/"

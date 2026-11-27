@@ -23,6 +23,11 @@
   --radius: 0.5rem;
 }
 
+html, body {
+  background: var(--ui-bg);
+  color: var(--ui-text);
+}
+
 body {
   font-size: 0.875rem;
 }

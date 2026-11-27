@@ -1,6 +1,6 @@
 <template>
   <UApp>
-    <div class="min-h-screen flex flex-col">
+    <div class="min-h-screen flex flex-col bg-default text-default">
       <div class="p-4">
         <NuxtLink
           to="/"
