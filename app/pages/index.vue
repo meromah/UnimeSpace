@@ -30,6 +30,7 @@ watch(sort, () => { page.value = 1 })
 const items = ref<(Post | Test)[]>([])
 const likedIds = ref<Set<number>>(new Set())
 const hasMore = ref(true)
+const sentinel = useTemplateRef('sentinel')
 
 const { data: feedData, status } = await useAsyncData(
   () => `home-feed-data-${type.value}-${sort.value}-${page.value}-${auth.isLoggedIn}`,
@@ -53,9 +54,16 @@ watch(feedData, (res) => {
   hasMore.value = res.data.length >= 10
 }, { immediate: true })
 
+const isLoadingMore = computed(() => status.value === 'pending' && page.value > 1)
+
 function loadMore() {
+  if (status.value === 'pending' || !hasMore.value) return
   page.value += 1
 }
+
+useIntersectionObserver(sentinel, ([entry]) => {
+  if (entry?.isIntersecting) loadMore()
+}, { rootMargin: '400px' })
 
 function avatarUrl(author?: AuthorRef) {
   return author?.avatar?.file_hash ? fileUrl(author.avatar.file_hash, config.public.apiBase) : undefined
@@ -167,21 +175,16 @@ const composerHint = computed(() => (type.value === 'posts' ? 'a board to post i
           />
         </template>
 
-        <div class="flex justify-center pt-2">
-          <UButton
-            v-if="hasMore"
-            variant="subtle"
-            color="neutral"
-            @click="loadMore"
-          >
-            Load more
-          </UButton>
-          <p
-            v-else
-            class="text-sm text-muted"
-          >
-            You've reached the end.
-          </p>
+        <div
+          v-if="hasMore"
+          ref="sentinel"
+          class="flex justify-center py-4"
+        >
+          <UIcon
+            v-if="isLoadingMore"
+            name="i-lucide-loader-2"
+            class="size-5 text-muted animate-spin"
+          />
         </div>
       </div>
 
