@@ -5,7 +5,6 @@ export default defineNuxtConfig({
     '@nuxt/ui',
     '@pinia/nuxt',
     '@vueuse/nuxt',
-    'dayjs-nuxt',
     'nuxt-monaco-editor'
   ],
 
@@ -41,18 +40,6 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-06-30',
 
-  vite: {
-    optimizeDeps: {
-      // dayjs-nuxt imports the bare 'dayjs' specifier from a Nuxt-generated
-      // virtual template, which Vite's dependency scanner doesn't crawl —
-      // without forcing it in here, dev serves dayjs's raw CJS/UMD build
-      // directly, which the browser can't import as an ES module at all
-      // ("doesn't provide an export named 'default'"), breaking client JS
-      // bootstrap entirely (no hydration, no interactivity anywhere).
-      include: ['dayjs']
-    }
-  },
-
   eslint: {
     config: {
       stylistic: {
@@ -60,12 +47,6 @@ export default defineNuxtConfig({
         braceStyle: '1tbs'
       }
     }
-  },
-
-  dayjs: {
-    locales: ['en'],
-    plugins: ['relativeTime', 'utc'],
-    defaultLocale: 'en'
   },
 
   monacoEditor: {
