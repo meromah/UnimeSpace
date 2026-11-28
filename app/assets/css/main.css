@@ -7,6 +7,12 @@
   --font-sans: 'Plus Jakarta Sans', sans-serif;
   --font-mono: 'Roboto Mono', monospace;
 
+  /* Editorial UI palette */
+  --color-main: #242424;
+  --color-main-dark: #e8e8e8;
+  --color-border: #c9c8c4;
+  --color-border-dark: #34363a;
+
   /* Indigo — primary accent, matches the reference app's #1901ad exactly at 500 */
   --color-indigo-50: #EDE9FB;
   --color-indigo-100: #DCD3F7;
