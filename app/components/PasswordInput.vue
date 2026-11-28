@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import type { InputProps } from '@nuxt/ui'
+
 defineProps<{
   modelValue: string
   placeholder?: string
   autocomplete?: string
+  ui?: InputProps['ui']
 }>()
 defineEmits<{ 'update:modelValue': [value: string] }>()
 
@@ -15,6 +18,7 @@ const visible = ref(false)
     :type="visible ? 'text' : 'password'"
     :placeholder="placeholder"
     :autocomplete="autocomplete"
+    :ui="ui"
     class="w-full"
     @update:model-value="$emit('update:modelValue', String($event))"
   >
