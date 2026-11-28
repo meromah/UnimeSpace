@@ -40,76 +40,109 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 </script>
 
 <template>
-  <UCard>
-    <template #header>
-      <h1 class="text-lg font-semibold">
-        Welcome back
-      </h1>
-      <p class="text-sm text-muted">
-        Log in to continue to Unime Space.
-      </p>
-    </template>
-
-    <UForm
-      :schema="schema"
-      :state="state"
-      class="space-y-4"
-      @submit="onSubmit"
+  <section class="w-full">
+    <UButton
+      to="/"
+      icon="i-lucide-arrow-left"
+      color="neutral"
+      variant="link"
+      size="sm"
+      class="-ml-2 mb-5 rounded-none font-mono text-xs 2xl:text-sm"
     >
-      <UFormField
-        label="Email"
-        name="email"
-      >
-        <UInput
-          v-model="state.email"
-          type="email"
-          placeholder="you@example.com"
-          autocomplete="email"
-          class="w-full"
-        />
-      </UFormField>
+      Back to home
+    </UButton>
 
-      <UFormField
-        label="Password"
-        name="password"
-      >
-        <PasswordInput
-          v-model="state.password"
-          placeholder="Enter your password"
-          autocomplete="current-password"
-        />
-      </UFormField>
+    <h1 class="mb-1 font-serif text-2xl font-bold leading-tight tracking-tight text-highlighted 2xl:text-3xl">
+      Log in
+    </h1>
+    <p class="mb-5 text-sm text-muted 2xl:text-base">
+      Sign in to keep your session active.
+    </p>
 
-      <div class="flex justify-end">
-        <UButton
-          to="/forgot-password"
-          variant="link"
-          color="neutral"
-          size="sm"
+    <div class="mt-[18px] 2xl:mt-6">
+      <fieldset class="min-w-0 border border-main px-3.5 pb-3 pt-2 dark:border-main-dark 2xl:px-5 2xl:pb-5 2xl:pt-3">
+        <legend class="px-1.5 font-mono text-xs font-bold text-highlighted 2xl:text-sm">
+          Log in
+        </legend>
+
+        <UForm
+          :schema="schema"
+          :state="state"
+          @submit="onSubmit"
         >
-          Forgot password?
-        </UButton>
-      </div>
+          <UFormField
+            label="Email address"
+            name="email"
+            class="mb-3 2xl:mb-4"
+            :ui="{
+              label: 'mb-1 block font-mono text-xs font-normal text-muted 2xl:text-sm',
+              container: 'mt-1',
+              error: 'mt-1 font-mono text-xs 2xl:text-sm'
+            }"
+          >
+            <UInput
+              v-model="state.email"
+              type="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              size="sm"
+              color="primary"
+              class="w-full border border-main dark:border-main-dark"
+              :ui="{ base: 'rounded-none bg-transparent placeholder:text-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary 2xl:py-2 2xl:text-base' }"
+            />
+          </UFormField>
 
-      <UButton
-        type="submit"
-        block
-        :loading="loading"
-      >
-        Log in
-      </UButton>
-    </UForm>
+          <UFormField
+            label="Password"
+            name="password"
+            class="mb-3 2xl:mb-4"
+            :ui="{
+              label: 'mb-1 block font-mono text-xs font-normal text-muted 2xl:text-sm',
+              container: 'mt-1',
+              error: 'mt-1 font-mono text-xs 2xl:text-sm'
+            }"
+          >
+            <UInput
+              v-model="state.password"
+              type="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              size="sm"
+              color="primary"
+              class="w-full border border-main dark:border-main-dark"
+              :ui="{ base: 'rounded-none bg-transparent placeholder:text-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary 2xl:py-2 2xl:text-base' }"
+            />
+          </UFormField>
 
-    <template #footer>
-      <p class="text-sm text-center text-muted">
-        Don't have an account?
-        <ULink
-          to="/register"
-          class="text-primary font-medium"
-        >
-          Sign up
-        </ULink>
-      </p>
-    </template>
-  </UCard>
+          <div class="mt-1 flex flex-wrap items-center gap-2.5 2xl:gap-3">
+            <UButton
+              type="submit"
+              color="neutral"
+              size="sm"
+              :loading="loading"
+              class="rounded-none px-3.5 py-[7px] font-mono text-xs 2xl:px-4 2xl:py-2 2xl:text-sm"
+            >
+              Log in
+            </UButton>
+            <NuxtLink
+              to="/forgot-password"
+              class="font-mono text-xs text-primary underline underline-offset-2 hover:text-primary/80 2xl:text-sm"
+            >
+              Forgot password?
+            </NuxtLink>
+          </div>
+        </UForm>
+
+        <p class="mt-3.5 border-t border-border pt-3 font-mono text-xs text-muted dark:border-border-dark 2xl:mt-5 2xl:pt-4 2xl:text-sm">
+          New to Unime Space?
+          <NuxtLink
+            to="/register"
+            class="text-primary underline underline-offset-2 hover:text-primary/80"
+          >
+            Create an account →
+          </NuxtLink>
+        </p>
+      </fieldset>
+    </div>
+  </section>
 </template>
