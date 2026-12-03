@@ -19,7 +19,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       // Laravel API base URL. Routes are auto-prefixed with /api by Laravel 12.
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000/api',
+      apiBase: process.env.NUXT_PUBLIC_API_BASE,
       appName: 'Unime Space'
     }
   },
