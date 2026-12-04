@@ -282,11 +282,16 @@ Pitfalls:
   Not tested: report (reaches moderators), block/unblock (needs a second member),
   test comments.
 
-## Infinite scroll and SEO (not in React)
+## Paged feeds instead of infinite scroll (not in React)
 
-- `useInfiniteFeed()` (home feed, board posts, desc tests): page 1 via `useAsyncData`
-  (server-rendered), later pages fetched in the browser and appended. Loaded pages and the
-  sort choice are kept for the session and shown again on back/forward
-  (`plugins/history-nav.client.ts`), so the scroll position comes back, as React did with Redux.
-- `?page=N` renders that page on the server; visually hidden `rel="next"`/`rel="prev"` links
-  let crawlers walk every page. With JS, clicking "next" just loads more (no navigation).
+Branch `paged-feeds`. React used infinite scroll; here the home feed, board posts and desc
+tests show 20 items per page:
+- `usePagedFeed()` loads one page with `useAsyncData`, keyed by the list and `?page=N`, so
+  every page is server-rendered, shareable, and restored by back/forward.
+- `useQueryChoice('sort', …)` keeps the sort in `?sort=` (default left out); changing it goes
+  back to page 1. The home Posts/Tests tab stays in localStorage and also resets the page.
+- `FeedPagination.vue`: Previous / Page N [of M] / Next, styled like React's members pager.
+  The API sends no totals, so the home feed shows Next while a page is full; board and desc
+  pages compute "of M" from `posts_count` / `tests_count`.
+- Known gap: a page past the end (e.g. `?page=99`) shows the empty state; on the home feed
+  without a Previous link.

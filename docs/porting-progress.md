@@ -46,8 +46,7 @@ logged in (details in [`react-style-port.md`](./react-style-port.md)).
 - [ ] Remove the three leftover test uploads listed in [`api-issues.md`](./api-issues.md)
 - [ ] Delete the unused old components (`blog/*`, `test/TestCard`, `test/DescCard`, `test/TestCommentThread`, `PasswordInput`)
 
-- [x] Infinite scroll: list and sort restored on back/forward, no stale page on sort switch, no stall on tall screens (`useInfiniteFeed`)
-- [x] SEO: feeds accept `?page=N` (server-rendered) with crawlable `rel="next"`/`rel="prev"` links
+- [x] Feeds are paged instead of infinite scroll (branch `paged-feeds`): 20 per page, `?page=N` and `?sort=` in the URL, server-rendered, Previous / Next links (`rel="prev"`/`"next"`) — a deliberate deviation from React
 - [ ] SEO: `sitemap.xml` listing every board, desc, post and test (`@nuxtjs/sitemap`, needs an API way to list ids)
 
 These aren't counted in the totals above.

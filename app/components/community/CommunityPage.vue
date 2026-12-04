@@ -9,7 +9,6 @@ const props = defineProps<{
 
 const api = useApi()
 const route = useRoute()
-const startPage = Math.max(1, Number(route.query.page) || 1)
 const auth = useAuthStore()
 
 const isBoard = computed(() => props.kind === 'board')
@@ -45,25 +44,31 @@ const SORT_OPTIONS = [
   { id: 'popular', label: 'Popular' },
   { id: 'hot', label: 'Hot' }
 ] as const
-const sort = useRestorableChoice<string>(`${props.kind}:${props.name}:sort`, 'latest')
+const sort = useQueryChoice<string>('sort', SORT_OPTIONS.map(o => o.id), 'latest')
 
 const {
-  items, likedIds, hasMore, isLoadingMore, error: feedError, sentinel, reload, remove, loadMore, nextPage, prevPage
-} = await useInfiniteFeed<Post | Test>({
-  startPage,
-  key: () => `${props.kind}:${props.name}:${sort.value}:p${startPage}`,
-  fetchPage: page => api<{ data: (Post | Test)[], liked?: number[] }>(`${base.value}/${isBoard.value ? 'posts' : 'tests'}`, {
-    query: { [sort.value]: 1, page, limit: 10 }
+  page, limit, items, likedIds, hasMore, pending: feedPending, error: feedError, refresh: refreshFeed, remove
+} = await usePagedFeed<Post | Test>({
+  key: () => `${props.kind}:${props.name}:${sort.value}`,
+  fetchPage: (page, limit) => api<{ data: (Post | Test)[], liked?: number[] }>(`${base.value}/${isBoard.value ? 'posts' : 'tests'}`, {
+    query: { [sort.value]: 1, page, limit }
   })
 })
-const feedPending = computed(() => !items.value.length && hasMore.value && !feedError.value)
+// The header knows how many posts/tests there are.
+const totalPages = computed(() => {
+  const c = community.value as (Board & Desc) | null
+  const count = Number(isBoard.value ? c?.posts_count : c?.tests_count)
+  return count > 0 ? Math.ceil(count / limit) : null
+})
 
 function onDeleted(id: number) {
   remove(id)
 }
 
 async function reloadFeed() {
-  await reload()
+  // a new post shows up on the first page
+  if (page.value !== 1) await navigateTo({ query: { ...route.query, page: undefined } })
+  else await refreshFeed()
   refreshCommunity()
 }
 
@@ -227,32 +232,11 @@ function onPostCreated() {
         </div>
       </div>
 
-      <!-- Crawlable pagination: search engines don't scroll, so each page is
-           also reachable at ?page=N (server-rendered). JS keeps infinite scroll. -->
-      <a
-        v-if="prevPage"
-        :href="`${route.path}?page=${prevPage}`"
-        rel="prev"
-        class="sr-only"
-      >Previous page</a>
-      <a
-        v-if="hasMore"
-        :href="`${route.path}?page=${nextPage}`"
-        rel="next"
-        class="sr-only"
-        @click.prevent="loadMore"
-      >Next page</a>
-      <div
-        v-if="hasMore && items.length"
-        ref="sentinel"
-        class="flex justify-center py-6"
-      >
-        <UIcon
-          v-if="isLoadingMore"
-          name="i-lucide-loader-2"
-          class="h-10 w-10 animate-spin text-[oklch(58.5%_0.233_277.117)] dark:text-[oklch(67.3%_0.182_276.935)]"
-        />
-      </div>
+      <FeedPagination
+        :page="page"
+        :has-more="hasMore"
+        :total-pages="totalPages"
+      />
     </div>
   </div>
 </template>

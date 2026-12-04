@@ -5,7 +5,7 @@ const route = useRoute()
 
 <template>
   <CommunityPage
-    :key="`${route.params.name}:${route.query.page ?? 1}`"
+    :key="String(route.params.name)"
     kind="board"
     :name="String(route.params.name)"
   />

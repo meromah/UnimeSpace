@@ -7,9 +7,7 @@ useSeoMeta({
 const auth = useAuthStore()
 const api = useApi()
 const route = useRoute()
-// ?page=N shows that page first (crawlable pagination); remount when it changes.
-definePageMeta({ key: r => `home:${r.query.page ?? 1}` })
-const startPage = Math.max(1, Number(route.query.page) || 1)
+const router = useRouter()
 
 const TYPE_KEY = 'unime:home:type'
 // Always start from 'posts' on both server and client so SSR output and the
@@ -24,7 +22,7 @@ const SORT_OPTIONS = [
   { id: 'hot', label: 'Hot' }
 ] as const
 type SortId = typeof SORT_OPTIONS[number]['id']
-const sort = useRestorableChoice<SortId>('home:sort', 'latest')
+const sort = useQueryChoice<SortId>('sort', SORT_OPTIONS.map(o => o.id), 'latest')
 const sortLabel = computed(() => SORT_OPTIONS.find(o => o.id === sort.value)?.label ?? 'Latest')
 const showSortDropdown = ref(false)
 
@@ -37,17 +35,19 @@ onMounted(() => {
   if (saved === 'posts' || saved === 'tests') type.value = saved
 })
 
-watch(type, (value) => {
+watch(type, (value, old) => {
   if (import.meta.client) localStorage.setItem(TYPE_KEY, value)
+  // a page number of the other tab means nothing here
+  if (old && route.query.page) router.replace({ query: { ...route.query, page: undefined } })
 })
 
-const { items, likedIds, hasMore, isFirstLoading, isLoadingMore, sentinel, remove, loadMore, nextPage, prevPage } = await useInfiniteFeed<Post | Test>({
-  startPage,
-  key: () => `home:${type.value}:${sort.value}:${auth.isLoggedIn}:p${startPage}`,
-  fetchPage: page => api<{ data: (Post | Test)[], liked: number[] }>(auth.isLoggedIn ? `/feeds/${type.value}` : `/${type.value}`, {
-    query: { [sort.value]: 1, page, limit: 10 }
+const { page, items, likedIds, hasMore, pending, remove } = await usePagedFeed<Post | Test>({
+  key: () => `home:${type.value}:${sort.value}:${auth.isLoggedIn}`,
+  fetchPage: (page, limit) => api<{ data: (Post | Test)[], liked: number[] }>(auth.isLoggedIn ? `/feeds/${type.value}` : `/${type.value}`, {
+    query: { [sort.value]: 1, page, limit }
   })
 })
+const isFirstLoading = computed(() => pending.value && !items.value.length)
 
 const { data: announcements, status: announcementsStatus } = useAsyncData('aside-announcements', () =>
   api<{ data: Announcement[] }>('/announcements')
@@ -255,34 +255,10 @@ const feedTabs = [
           />
         </div>
 
-        <!-- Crawlable pagination: search engines don't scroll, so each page is
-             also reachable at ?page=N (server-rendered). JS keeps infinite scroll. -->
-        <a
-          v-if="prevPage"
-          :href="`${route.path}?page=${prevPage}`"
-          rel="prev"
-          class="sr-only"
-        >Previous page</a>
-        <a
-          v-if="hasMore"
-          :href="`${route.path}?page=${nextPage}`"
-          rel="next"
-          class="sr-only"
-          @click.prevent="loadMore"
-        >Next page</a>
-        <div
-          v-if="hasMore"
-          ref="sentinel"
-          class="flex justify-center py-6"
-        >
-          <!-- React's text-indigo-500 / dark:text-indigo-400, written out because
-               main.css overrides the indigo palette for Nuxt UI's primary colour. -->
-          <UIcon
-            v-if="isLoadingMore"
-            name="i-lucide-loader-2"
-            class="h-10 w-10 animate-spin text-[oklch(58.5%_0.233_277.117)] dark:text-[oklch(67.3%_0.182_276.935)]"
-          />
-        </div>
+        <FeedPagination
+          :page="page"
+          :has-more="hasMore"
+        />
       </div>
 
       <!-- Empty state -->
