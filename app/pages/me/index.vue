@@ -10,13 +10,15 @@ const api = useApi()
 const config = useRuntimeConfig()
 const toast = useToast()
 
-const { data: profileData, refresh: refreshProfile } = await useAsyncData('me-profile', () =>
-  api<{ data: UserProfile }>('/me/profile')
-)
-
-const { data: enrollmentYears } = await useAsyncData('enrollment-years', () =>
-  api<{ data: EnrollmentYear[] }>('/enrollment-year')
-)
+// Independent requests: run them at the same time (the server render waits for the slower one).
+const [{ data: profileData, refresh: refreshProfile }, { data: enrollmentYears }] = await Promise.all([
+  useAsyncData('me-profile', () =>
+    api<{ data: UserProfile }>('/me/profile')
+  ),
+  useAsyncData('enrollment-years', () =>
+    api<{ data: EnrollmentYear[] }>('/enrollment-year')
+  )
+])
 
 const avatarUrl = computed(() =>
   fileUrl(auth.user?.avatar?.file_hash, config.public.apiBase)

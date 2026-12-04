@@ -27,16 +27,19 @@ interface Member {
   username: string
 }
 
-const { data: membersData, error: membersError, status: membersStatus } = await useAsyncData(
+// Independent requests: run them at the same time (the server render waits for the slower one).
+const [
+  { data: membersData, error: membersError, status: membersStatus },
+  { data: communityData, error: communityError, status: communityStatus }
+] = await Promise.all([useAsyncData(
   () => `community-members-${props.kind}-${props.name}-${page.value}-${limit.value}`,
   // React's desc version called /desc/{desc}/subscribers, which 404s.
   () => api<{ data: Member[], restricted?: number[] }>(`${base.value}/subscribers`, { query: { page: page.value, limit: limit.value } }),
   { watch: [page, limit] }
-)
-const { data: communityData, error: communityError, status: communityStatus } = await useAsyncData(
+), useAsyncData(
   `community-${props.kind}-${props.name}`,
   () => api<{ data: Board | Desc }>(base.value)
-)
+)])
 
 useSeoMeta({ title: 'Members' })
 

@@ -8,18 +8,21 @@ const toast = useToast()
 const descName = route.params.name as string
 const testId = Number(route.params.test)
 
-const { data: testData } = await useAsyncData(`take-test-${testId}`, () =>
-  api<{ data: Test }>(`/descs/${descName}/tests/${testId}`)
-)
+// Independent requests: run them at the same time (the server render waits for the slower one).
+const [{ data: testData }, { data: questionsData }] = await Promise.all([
+  useAsyncData(`take-test-${testId}`, () =>
+    api<{ data: Test }>(`/descs/${descName}/tests/${testId}`)
+  ),
+  useAsyncData(`take-test-${testId}-questions`, () =>
+    api<{ data: Question[] }>(`/tests/${testId}/questions`)
+  )
+])
 if (!testData.value?.data) {
   throw createError({ statusCode: 404, statusMessage: 'Test not found' })
 }
 const test = computed(() => testData.value!.data)
 useSeoMeta({ title: () => `Taking: ${test.value.title}` })
 
-const { data: questionsData } = await useAsyncData(`take-test-${testId}-questions`, () =>
-  api<{ data: Question[] }>(`/tests/${testId}/questions`)
-)
 const questions = computed(() => questionsData.value?.data ?? [])
 
 const attemptKey = `unime:attempt:${testId}`

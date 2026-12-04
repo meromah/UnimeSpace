@@ -9,9 +9,16 @@ const toast = useToast()
 const descName = route.params.name as string
 const testId = Number(route.params.test)
 
-const { data: testData, refresh: refreshTest } = await useAsyncData(`test-edit-${testId}`, () =>
-  api<{ data: Test }>(`/descs/${descName}/tests/${testId}`)
-)
+// Independent requests: run them at the same time (the server render waits for the slower one).
+const [{ data: testData, refresh: refreshTest }, { data: questionsData, refresh: refreshQuestions }] = await Promise.all([
+  useAsyncData(`test-edit-${testId}`, () =>
+    api<{ data: Test }>(`/descs/${descName}/tests/${testId}`)
+  ),
+  useAsyncData(
+    `test-edit-${testId}-questions`,
+    () => api<{ data: Question[] }>(`/tests/${testId}/questions`)
+  )
+])
 
 if (!testData.value?.data) {
   throw createError({ statusCode: 404, statusMessage: 'Test not found' })
@@ -21,11 +28,6 @@ if (auth.user?.id !== testData.value.data.author_id) {
 }
 
 useSeoMeta({ title: () => `Manage ${testData.value?.data?.title}` })
-
-const { data: questionsData, refresh: refreshQuestions } = await useAsyncData(
-  `test-edit-${testId}-questions`,
-  () => api<{ data: Question[] }>(`/tests/${testId}/questions`)
-)
 
 // Detail fields
 const detailState = reactive({

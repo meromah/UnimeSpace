@@ -25,14 +25,21 @@ type Item = (Post | Test) & {
   desc?: { name: string, avatar?: FileHashRef | null }
 }
 
-const { data: itemData, error: itemError, refresh: refreshItem } = await useAsyncData(
-  `item-page-${props.itemType}-${props.community}-${props.itemId}`,
-  () => api<{ data: Item }>(itemHref.value)
-)
-const { data: commentsData, error: commentsError, refresh: refreshComments } = await useAsyncData(
-  `item-page-${props.itemType}-${props.community}-${props.itemId}-comments`,
-  () => api<{ data: ThreadComment[] }>(`${itemHref.value}/comments`)
-)
+// The API serves the item and its comments separately; request both at once
+// so the server render waits for the slower one, not for both in a row.
+const [
+  { data: itemData, error: itemError, refresh: refreshItem },
+  { data: commentsData, error: commentsError, refresh: refreshComments }
+] = await Promise.all([
+  useAsyncData(
+    `item-page-${props.itemType}-${props.community}-${props.itemId}`,
+    () => api<{ data: Item }>(itemHref.value)
+  ),
+  useAsyncData(
+    `item-page-${props.itemType}-${props.community}-${props.itemId}-comments`,
+    () => api<{ data: ThreadComment[] }>(`${itemHref.value}/comments`)
+  )
+])
 
 const itemStatus = computed(() => (itemError.value as { statusCode?: number } | null)?.statusCode)
 if (import.meta.server && itemStatus.value === 404) {

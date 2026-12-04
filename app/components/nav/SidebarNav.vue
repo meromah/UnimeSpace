@@ -6,16 +6,19 @@ const api = useApi()
 const boards = useBoards()
 const route = useRoute()
 
-const { data: myBoards } = await useAsyncData(
-  'sidebar-my-boards',
-  () => (auth.isLoggedIn ? boards.mySubscriptions() : Promise.resolve(null)),
-  { watch: [() => auth.isLoggedIn] }
-)
-const { data: myDescs } = await useAsyncData(
-  'sidebar-my-descs',
-  () => (auth.isLoggedIn ? api<{ data: Desc[] }>('/me/desc-subscriptions') : Promise.resolve(null)),
-  { watch: [() => auth.isLoggedIn] }
-)
+// Independent requests: run them at the same time (the server render waits for the slower one).
+const [{ data: myBoards }, { data: myDescs }] = await Promise.all([
+  useAsyncData(
+    'sidebar-my-boards',
+    () => (auth.isLoggedIn ? boards.mySubscriptions() : Promise.resolve(null)),
+    { watch: [() => auth.isLoggedIn] }
+  ),
+  useAsyncData(
+    'sidebar-my-descs',
+    () => (auth.isLoggedIn ? api<{ data: Desc[] }>('/me/desc-subscriptions') : Promise.resolve(null)),
+    { watch: [() => auth.isLoggedIn] }
+  )
+])
 
 const createOpen = ref(false)
 const userMenuOpen = ref(false)

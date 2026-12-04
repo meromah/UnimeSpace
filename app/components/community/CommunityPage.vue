@@ -14,10 +14,28 @@ const auth = useAuthStore()
 const isBoard = computed(() => props.kind === 'board')
 const base = computed(() => `/${isBoard.value ? 'boards' : 'descs'}/${props.name}`)
 
-const { data: communityData, error: communityError, refresh: refreshCommunity } = await useAsyncData(
+// --- feed ---------------------------------------------------------------
+const SORT_OPTIONS = [
+  { id: 'latest', label: 'Latest' },
+  { id: 'oldest', label: 'Oldest' },
+  { id: 'popular', label: 'Popular' },
+  { id: 'hot', label: 'Hot' }
+] as const
+const sort = useQueryChoice<string>('sort', SORT_OPTIONS.map(o => o.id), 'latest')
+
+// The community (header) and its posts/tests are independent: load them at the same time.
+const [
+  { data: communityData, error: communityError, refresh: refreshCommunity },
+  { page, limit, items, likedIds, hasMore, pending: feedPending, error: feedError, refresh: refreshFeed, remove }
+] = await Promise.all([useAsyncData(
   `community-${props.kind}-${props.name}`,
   () => api<{ data: Board | Desc, subscribed?: number[] }>(base.value)
-)
+), usePagedFeed<Post | Test>({
+  key: () => `${props.kind}:${props.name}:${sort.value}`,
+  fetchPage: (page, limit) => api<{ data: (Post | Test)[], liked?: number[] }>(`${base.value}/${isBoard.value ? 'posts' : 'tests'}`, {
+    query: { [sort.value]: 1, page, limit }
+  })
+})])
 
 const community = computed(() => communityData.value?.data ?? null)
 const subscribed = computed(() => !!community.value && (communityData.value?.subscribed ?? []).includes(community.value.id))
@@ -37,23 +55,6 @@ onMounted(() => {
   }, { immediate: true })
 })
 
-// --- feed ---------------------------------------------------------------
-const SORT_OPTIONS = [
-  { id: 'latest', label: 'Latest' },
-  { id: 'oldest', label: 'Oldest' },
-  { id: 'popular', label: 'Popular' },
-  { id: 'hot', label: 'Hot' }
-] as const
-const sort = useQueryChoice<string>('sort', SORT_OPTIONS.map(o => o.id), 'latest')
-
-const {
-  page, limit, items, likedIds, hasMore, pending: feedPending, error: feedError, refresh: refreshFeed, remove
-} = await usePagedFeed<Post | Test>({
-  key: () => `${props.kind}:${props.name}:${sort.value}`,
-  fetchPage: (page, limit) => api<{ data: (Post | Test)[], liked?: number[] }>(`${base.value}/${isBoard.value ? 'posts' : 'tests'}`, {
-    query: { [sort.value]: 1, page, limit }
-  })
-})
 // The header knows how many posts/tests there are.
 const totalPages = computed(() => {
   const c = community.value as (Board & Desc) | null

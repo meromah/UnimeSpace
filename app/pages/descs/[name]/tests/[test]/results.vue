@@ -7,19 +7,21 @@ const api = useApi()
 const descName = route.params.name as string
 const testId = Number(route.params.test)
 
-const { data: testData } = await useAsyncData(`results-test-${testId}`, () =>
-  api<{ data: Test }>(`/descs/${descName}/tests/${testId}`)
-)
+// Independent requests: run them at the same time (the server render waits for the slower one).
+// The logs endpoint returns a raw Laravel paginator directly (not the {data, extra}
+// wrapper style used elsewhere), so it's handled with its own shape here.
+const [{ data: testData }, { data: logs, status }] = await Promise.all([
+  useAsyncData(`results-test-${testId}`, () =>
+    api<{ data: Test }>(`/descs/${descName}/tests/${testId}`)
+  ),
+  useAsyncData(`results-test-${testId}-logs`, () =>
+    api<LaravelPaginator<{ id: number, success_rate: number, created_at: string }>>('/test-progress-logs/me', {
+      query: { test_id: testId, limit: 20 }
+    })
+  )
+])
 
 useSeoMeta({ title: () => `My attempts: ${testData.value?.data?.title ?? ''}` })
-
-// This endpoint returns a raw Laravel paginator directly (not the {data, extra} wrapper
-// style used elsewhere), so it's handled with its own shape here.
-const { data: logs, status } = await useAsyncData(`results-test-${testId}-logs`, () =>
-  api<LaravelPaginator<{ id: number, success_rate: number, created_at: string }>>('/test-progress-logs/me', {
-    query: { test_id: testId, limit: 20 }
-  })
-)
 </script>
 
 <template>

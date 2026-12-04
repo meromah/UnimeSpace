@@ -47,6 +47,9 @@ logged in (details in [`react-style-port.md`](./react-style-port.md)).
 - [ ] Delete the unused old components (`blog/*`, `test/TestCard`, `test/DescCard`, `test/TestCommentThread`, `PasswordInput`)
 
 - [x] Feeds are paged instead of infinite scroll (branch `paged-feeds`): 20 per page, `?page=N` and `?sort=` in the URL, server-rendered, Previous / Next links (`rel="prev"`/`"next"`) — a deliberate deviation from React
+- [x] Server render: independent API requests on a page run in parallel (`Promise.all`) — post/test page, board/desc page, members, sidebars, profile settings, test take/edit/results
+- [ ] Smoke-test the pages above in the browser after the parallel-requests change (lint and typecheck pass; runtime not checked yet)
+- [ ] Comment paging: `?cpage=N` over top-level comments, oldest first, post shown on every page, `?comment=ID` for one thread. API supports `page`/`limit` and a single-comment endpoint but returns no total (backend change needed for "Page N of M")
 - [ ] SEO: `sitemap.xml` listing every board, desc, post and test (`@nuxtjs/sitemap`, needs an API way to list ids)
 
 These aren't counted in the totals above.

@@ -4,10 +4,6 @@ const api = useApi()
 const auth = useAuthStore()
 const { show: showToast } = useAppToast()
 
-const { data: announcements, status: announcementsStatus } = await useAsyncData('aside-announcements', () =>
-  api<{ data: Announcement[] }>('/announcements')
-)
-
 interface RecommendedCommunity {
   id: number
   name: string
@@ -18,9 +14,18 @@ interface RecommendedCommunity {
   posts_count?: number
 }
 
-const { data: communities, status: communitiesStatus } = await useAsyncData('aside-recommended', () =>
-  api<{ data: (RecommendedCommunity | null)[], subscribed?: { boards?: number[], descs?: number[] } }>('/recommended/communities')
-)
+// Independent requests: run them at the same time (the server render waits for the slower one).
+const [
+  { data: announcements, status: announcementsStatus },
+  { data: communities, status: communitiesStatus }
+] = await Promise.all([
+  useAsyncData('aside-announcements', () =>
+    api<{ data: Announcement[] }>('/announcements')
+  ),
+  useAsyncData('aside-recommended', () =>
+    api<{ data: (RecommendedCommunity | null)[], subscribed?: { boards?: number[], descs?: number[] } }>('/recommended/communities')
+  )
+])
 
 const subscribed = reactive({ boards: new Set<number>(), descs: new Set<number>() })
 watch(communities, (value) => {
