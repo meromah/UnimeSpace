@@ -1,5 +1,7 @@
 import { appendResponseHeader } from 'h3'
 
+const AUTH_COOKIE_PATHS = /\/auth\/(login|register|logout)\/?$/
+
 export default defineNuxtPlugin(() => {
   const config = useRuntimeConfig()
   // Captured once, synchronously, at plugin-init time — these composables
@@ -43,9 +45,14 @@ export default defineNuxtPlugin(() => {
         }
       }
     },
-    onResponse({ response }) {
-      // Relay any Set-Cookie from the API (login/logout/register) back to the browser.
-      if (import.meta.server && event) {
+    onResponse({ request, response }) {
+      // Relay Set-Cookie from the API back to the browser ONLY for auth endpoints
+      // that intentionally change the session (login/register/logout). Relaying
+      // every SSR response (e.g. the /me call on each page load) can overwrite
+      // the browser's valid session cookie with a fresh, unauthenticated one.
+      const url = typeof request === 'string' ? request : request.url
+      const path = url.split('?')[0] ?? ''
+      if (import.meta.server && event && AUTH_COOKIE_PATHS.test(path)) {
         const setCookie = response.headers.getSetCookie?.() ?? []
         for (const cookie of setCookie) {
           appendResponseHeader(event, 'set-cookie', cookie)
