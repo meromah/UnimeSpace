@@ -8,6 +8,8 @@ const props = defineProps<{
 }>()
 
 const api = useApi()
+const route = useRoute()
+const startPage = Math.max(1, Number(route.query.page) || 1)
 const auth = useAuthStore()
 
 const isBoard = computed(() => props.kind === 'board')
@@ -46,9 +48,10 @@ const SORT_OPTIONS = [
 const sort = useRestorableChoice<string>(`${props.kind}:${props.name}:sort`, 'latest')
 
 const {
-  items, likedIds, hasMore, isLoadingMore, error: feedError, sentinel, reload, remove
+  items, likedIds, hasMore, isLoadingMore, error: feedError, sentinel, reload, remove, loadMore, nextPage, prevPage
 } = await useInfiniteFeed<Post | Test>({
-  key: () => `${props.kind}:${props.name}:${sort.value}`,
+  startPage,
+  key: () => `${props.kind}:${props.name}:${sort.value}:p${startPage}`,
   fetchPage: page => api<{ data: (Post | Test)[], liked?: number[] }>(`${base.value}/${isBoard.value ? 'posts' : 'tests'}`, {
     query: { [sort.value]: 1, page, limit: 10 }
   })
@@ -224,6 +227,21 @@ function onPostCreated() {
         </div>
       </div>
 
+      <!-- Crawlable pagination: search engines don't scroll, so each page is
+           also reachable at ?page=N (server-rendered). JS keeps infinite scroll. -->
+      <a
+        v-if="prevPage"
+        :href="`${route.path}?page=${prevPage}`"
+        rel="prev"
+        class="sr-only"
+      >Previous page</a>
+      <a
+        v-if="hasMore"
+        :href="`${route.path}?page=${nextPage}`"
+        rel="next"
+        class="sr-only"
+        @click.prevent="loadMore"
+      >Next page</a>
       <div
         v-if="hasMore && items.length"
         ref="sentinel"

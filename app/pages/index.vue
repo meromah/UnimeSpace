@@ -6,6 +6,10 @@ useSeoMeta({
 
 const auth = useAuthStore()
 const api = useApi()
+const route = useRoute()
+// ?page=N shows that page first (crawlable pagination); remount when it changes.
+definePageMeta({ key: r => `home:${r.query.page ?? 1}` })
+const startPage = Math.max(1, Number(route.query.page) || 1)
 
 const TYPE_KEY = 'unime:home:type'
 // Always start from 'posts' on both server and client so SSR output and the
@@ -37,8 +41,9 @@ watch(type, (value) => {
   if (import.meta.client) localStorage.setItem(TYPE_KEY, value)
 })
 
-const { items, likedIds, hasMore, isFirstLoading, isLoadingMore, sentinel, remove } = await useInfiniteFeed<Post | Test>({
-  key: () => `home:${type.value}:${sort.value}:${auth.isLoggedIn}`,
+const { items, likedIds, hasMore, isFirstLoading, isLoadingMore, sentinel, remove, loadMore, nextPage, prevPage } = await useInfiniteFeed<Post | Test>({
+  startPage,
+  key: () => `home:${type.value}:${sort.value}:${auth.isLoggedIn}:p${startPage}`,
   fetchPage: page => api<{ data: (Post | Test)[], liked: number[] }>(auth.isLoggedIn ? `/feeds/${type.value}` : `/${type.value}`, {
     query: { [sort.value]: 1, page, limit: 10 }
   })
@@ -250,6 +255,21 @@ const feedTabs = [
           />
         </div>
 
+        <!-- Crawlable pagination: search engines don't scroll, so each page is
+             also reachable at ?page=N (server-rendered). JS keeps infinite scroll. -->
+        <a
+          v-if="prevPage"
+          :href="`${route.path}?page=${prevPage}`"
+          rel="prev"
+          class="sr-only"
+        >Previous page</a>
+        <a
+          v-if="hasMore"
+          :href="`${route.path}?page=${nextPage}`"
+          rel="next"
+          class="sr-only"
+          @click.prevent="loadMore"
+        >Next page</a>
         <div
           v-if="hasMore"
           ref="sentinel"

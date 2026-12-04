@@ -29,8 +29,11 @@ export async function useInfiniteFeed<T extends { id: number }>(options: {
   key: MaybeRefOrGetter<string>
   fetchPage: (page: number) => Promise<FeedPage<T>>
   limit?: number
+  /** First page to show (`?page=N`); scrolling continues from there. */
+  startPage?: number
 }) {
   const limit = options.limit ?? 10
+  const startPage = Math.max(1, Math.floor(options.startPage ?? 1))
   const key = computed(() => toValue(options.key))
 
   // Only written on the client: the server never shares state between requests.
@@ -42,12 +45,12 @@ export async function useInfiniteFeed<T extends { id: number }>(options: {
 
   const { data, error: initialError, status: initialStatus } = await useAsyncData(
     `feed:${initialKey}`,
-    () => options.fetchPage(1),
+    () => options.fetchPage(startPage),
     { immediate: !restoring }
   )
 
-  function fromPage(res: FeedPage<T>): FeedState<T> {
-    return { items: res.data, liked: res.liked ?? [], page: 1, hasMore: res.data.length >= limit }
+  function fromPage(res: FeedPage<T>, page = startPage): FeedState<T> {
+    return { items: res.data, liked: res.liked ?? [], page, hasMore: res.data.length >= limit }
   }
 
   // Before the client has filled the store (SSR, hydration) the first page
@@ -76,7 +79,7 @@ export async function useInfiniteFeed<T extends { id: number }>(options: {
     try {
       const res = await options.fetchPage(page)
       if (gen !== generation || k !== key.value) return
-      const prev = page === 1 ? null : store.value[k]
+      const prev = page === startPage ? null : store.value[k]
       store.value[k] = {
         items: prev ? [...prev.items, ...res.data.filter(i => !prev.items.some(p => p.id === i.id))] : res.data,
         liked: prev ? [...prev.liked, ...(res.liked ?? [])] : (res.liked ?? []),
@@ -101,15 +104,15 @@ export async function useInfiniteFeed<T extends { id: number }>(options: {
   /** Drop the loaded pages for the current key and load page 1 again. */
   function reload() {
     const k = key.value
-    // keep showing the old list until page 1 arrives
-    return loadPage(k, 1)
+    // keep showing the old list until the first page arrives
+    return loadPage(k, startPage)
   }
 
   // Sort / type / login changed: start over (or show what that key already had).
   watch(key, (k) => {
     generation++
     loading.value = false
-    if (!store.value[k]) loadPage(k, 1)
+    if (!store.value[k]) loadPage(k, startPage)
   })
 
   function remove(id: number) {
@@ -146,7 +149,11 @@ export async function useInfiniteFeed<T extends { id: number }>(options: {
   const isLoadingMore = computed(() => loading.value && !!state.value && state.value.items.length > 0)
   const feedError = computed(() => (state.value ? null : (error.value ?? initialError.value)))
 
-  return { items, likedIds, hasMore, isFirstLoading, isLoadingMore, error: feedError, sentinel, reload, remove }
+  // For the crawlable `?page=N` links next to the sentinel.
+  const nextPage = computed(() => (state.value?.page ?? startPage) + 1)
+  const prevPage = startPage > 1 ? startPage - 1 : null
+
+  return { items, likedIds, hasMore, isFirstLoading, isLoadingMore, error: feedError, sentinel, reload, remove, loadMore, nextPage, prevPage }
 }
 
 /**

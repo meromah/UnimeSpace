@@ -281,3 +281,12 @@ Pitfalls:
   delete board/desc modals. All work; the failures were API-side (`docs/api-issues.md`).
   Not tested: report (reaches moderators), block/unblock (needs a second member),
   test comments.
+
+## Infinite scroll and SEO (not in React)
+
+- `useInfiniteFeed()` (home feed, board posts, desc tests): page 1 via `useAsyncData`
+  (server-rendered), later pages fetched in the browser and appended. Loaded pages and the
+  sort choice are kept for the session and shown again on back/forward
+  (`plugins/history-nav.client.ts`), so the scroll position comes back, as React did with Redux.
+- `?page=N` renders that page on the server; visually hidden `rel="next"`/`rel="prev"` links
+  let crawlers walk every page. With JS, clicking "next" just loads more (no navigation).
