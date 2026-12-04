@@ -1,11 +1,11 @@
 <template>
   <UApp>
-    <div class="min-h-screen flex flex-col bg-default text-default">
-      <div class="flex-1 flex items-center justify-center p-4 2xl:p-8">
-        <div class="w-full max-w-md 2xl:max-w-lg">
-          <NuxtPage />
-        </div>
-      </div>
+    <!-- The React auth pages had no layout: just <main> on the body's
+         bg-primary-bg. No background here on purpose — the register/reset
+         step indicator's progress line sits at -z-10 and must show through. -->
+    <div class="min-h-screen font-sans text-sm text-neutral-900 dark:text-neutral-100">
+      <NuxtPage />
     </div>
+    <AppToaster />
   </UApp>
 </template>

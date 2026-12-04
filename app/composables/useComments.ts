@@ -9,6 +9,7 @@ export interface Comment {
   likes_count: number
   direct_children_count: number
   direct_children?: Comment[]
+  youLiked?: boolean
   deleted_at?: string | null
   created_at: string
 }

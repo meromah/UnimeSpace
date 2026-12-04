@@ -27,6 +27,45 @@
   --color-indigo-950: #06012C;
 
   --radius: 0.5rem;
+
+  /* Palette of the original React app (unimespace_reactjs_build) */
+  --color-primary-blue: #1901ad;
+  --color-primary-yellow: #ffd44a;
+  --color-primary-bg: #faf8f6;
+  --color-primary-dark: #22272a;
+  --color-primary-light: #ebebeb;
+  --color-secondary-light: #e6e7eb40;
+
+  --animate-slide-in: slide-in 0.3s ease-out forwards;
+  --animate-slide-up: slide-up 0.3s ease-out forwards;
+
+  @keyframes slide-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slide-in {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+}
+
+.scrollbar-hide {
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
 }
 
 html, body {
@@ -55,4 +94,74 @@ body {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   opacity: 0.6;
+}
+
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* Card body markdown — 1:1 port of PostCardMarkdownViewer.jsx (React app). */
+.postcard-md h1 { @apply text-2xl font-bold text-neutral-900 dark:text-neutral-100 mb-4 mt-6 first:mt-0 leading-tight; }
+.postcard-md h2 { @apply text-xl font-bold text-neutral-900 dark:text-neutral-100 mb-3 mt-5 first:mt-0 leading-tight; }
+.postcard-md h3 { @apply text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-3 mt-4 first:mt-0 leading-tight; }
+.postcard-md h4 { @apply text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-2 mt-3 first:mt-0 leading-tight; }
+.postcard-md h5 { @apply text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-2 mt-3 first:mt-0 leading-tight; }
+.postcard-md h6 { @apply text-xs font-semibold text-neutral-900 dark:text-neutral-100 mb-2 mt-2 first:mt-0 leading-tight; }
+.postcard-md p { @apply text-sm text-neutral-700 dark:text-neutral-300 mb-3 leading-6 last:mb-0; }
+.postcard-md strong { @apply font-semibold text-neutral-900 dark:text-neutral-100; }
+.postcard-md em { @apply italic text-neutral-700 dark:text-neutral-300; }
+.postcard-md del { @apply line-through text-neutral-500 dark:text-neutral-400; }
+.postcard-md blockquote { @apply border-l-4 border-primary-blue dark:border-blue-400 pl-4 py-2 my-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-r-lg italic text-neutral-700 dark:text-neutral-300; }
+.postcard-md hr { @apply my-6 border-0 border-t border-neutral-200 dark:border-neutral-700; }
+.postcard-md ul { @apply list-disc list-inside mb-3 space-y-1.5 text-sm text-neutral-700 dark:text-neutral-300 ml-4; }
+.postcard-md ol { @apply list-decimal list-inside mb-3 space-y-1.5 text-sm text-neutral-700 dark:text-neutral-300 ml-4; }
+.postcard-md li { @apply leading-6 pl-1; }
+.postcard-md a { @apply text-primary-blue dark:text-blue-400 hover:text-primary-blue/80 dark:hover:text-blue-300 underline transition-colors rounded; }
+.postcard-md img { @apply max-w-full h-auto rounded-lg my-4 border border-neutral-200 dark:border-neutral-700; }
+.postcard-md pre { @apply bg-neutral-950 dark:bg-neutral-900 text-neutral-100 rounded-lg p-4 my-4 overflow-x-auto text-sm leading-relaxed border border-neutral-200 dark:border-neutral-700; }
+.postcard-md code { @apply font-mono text-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 px-1.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-700; }
+.postcard-md table { @apply min-w-full border-collapse border border-neutral-200 dark:border-neutral-700 rounded-lg my-4; }
+.postcard-md thead { @apply bg-neutral-50 dark:bg-neutral-800; }
+.postcard-md tbody { @apply bg-white dark:bg-neutral-900; }
+.postcard-md tr { @apply border-b border-neutral-200 dark:border-neutral-700 last:border-b-0 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors; }
+.postcard-md th { @apply px-4 py-2 text-left text-sm font-semibold text-neutral-900 dark:text-neutral-100 border-r border-neutral-200 dark:border-neutral-700 last:border-r-0; }
+.postcard-md td { @apply px-4 py-2 text-sm text-neutral-700 dark:text-neutral-300 border-r border-neutral-200 dark:border-neutral-700 last:border-r-0; }
+.postcard-md input[type="checkbox"] { @apply mr-2 w-4 h-4 rounded border-neutral-300 dark:border-neutral-600 cursor-default; }
+
+/* Full markdown — 1:1 port of MarkdownViewer.jsx (post page, test page). Same as
+   the card version except for heading sizes and the link focus ring. React wrapped
+   tables in an overflow-x-auto div; here the table itself scrolls. */
+.md-viewer h1 { @apply text-3xl font-bold text-neutral-900 dark:text-neutral-100 mb-4 mt-6 first:mt-0 leading-tight; }
+.md-viewer h2 { @apply text-2xl font-bold text-neutral-900 dark:text-neutral-100 mb-3 mt-5 first:mt-0 leading-tight; }
+.md-viewer h3 { @apply text-xl font-semibold text-neutral-900 dark:text-neutral-100 mb-3 mt-4 first:mt-0 leading-tight; }
+.md-viewer h4 { @apply text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2 mt-3 first:mt-0 leading-tight; }
+.md-viewer h5 { @apply text-base font-semibold text-neutral-900 dark:text-neutral-100 mb-2 mt-3 first:mt-0 leading-tight; }
+.md-viewer h6 { @apply text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-2 mt-2 first:mt-0 leading-tight; }
+.md-viewer p { @apply text-sm text-neutral-700 dark:text-neutral-300 mb-3 leading-6 last:mb-0; }
+.md-viewer strong { @apply font-semibold text-neutral-900 dark:text-neutral-100; }
+.md-viewer em { @apply italic text-neutral-700 dark:text-neutral-300; }
+.md-viewer del { @apply line-through text-neutral-500 dark:text-neutral-400; }
+.md-viewer blockquote { @apply border-l-4 border-primary-blue dark:border-blue-400 pl-4 py-2 my-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-r-lg italic text-neutral-700 dark:text-neutral-300; }
+.md-viewer hr { @apply my-6 border-0 border-t border-neutral-200 dark:border-neutral-700; }
+.md-viewer ul { @apply list-disc list-inside mb-3 space-y-1.5 text-sm text-neutral-700 dark:text-neutral-300 ml-4; }
+.md-viewer ol { @apply list-decimal list-inside mb-3 space-y-1.5 text-sm text-neutral-700 dark:text-neutral-300 ml-4; }
+.md-viewer li { @apply leading-6 pl-1; }
+.md-viewer a { @apply text-primary-blue dark:text-blue-400 hover:text-primary-blue/80 dark:hover:text-blue-300 underline transition-colors focus:outline-none focus:ring-2 focus:ring-primary-blue/20 dark:focus:ring-blue-400/30 rounded; }
+.md-viewer img { @apply max-w-full h-auto rounded-lg my-4 border border-neutral-200 dark:border-neutral-700; }
+.md-viewer pre { @apply bg-neutral-950 dark:bg-neutral-900 text-neutral-100 rounded-lg p-4 my-4 overflow-x-auto text-sm leading-relaxed border border-neutral-200 dark:border-neutral-700; }
+.md-viewer code { @apply font-mono text-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 px-1.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-700; }
+.md-viewer table { @apply block overflow-x-auto min-w-full border-collapse border border-neutral-200 dark:border-neutral-700 rounded-lg my-4; }
+.md-viewer thead { @apply bg-neutral-50 dark:bg-neutral-800; }
+.md-viewer tbody { @apply bg-white dark:bg-neutral-900; }
+.md-viewer tr { @apply border-b border-neutral-200 dark:border-neutral-700 last:border-b-0 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors; }
+.md-viewer th { @apply px-4 py-2 text-left text-sm font-semibold text-neutral-900 dark:text-neutral-100 border-r border-neutral-200 dark:border-neutral-700 last:border-r-0; }
+.md-viewer td { @apply px-4 py-2 text-sm text-neutral-700 dark:text-neutral-300 border-r border-neutral-200 dark:border-neutral-700 last:border-r-0; }
+.md-viewer input[type="checkbox"] { @apply mr-2 w-4 h-4 rounded border-neutral-300 dark:border-neutral-600 cursor-default; }
+
+/* React app's .btn-cta. Deliberately unlayered (like in the React index.css),
+   so it wins over utility classes on the same element — e.g. the yellow auth
+   buttons end up uppercase, py-2, with a faint blue hover, exactly as in React. */
+.btn-cta {
+  @apply px-4 py-2 rounded-lg outline-primary-blue outline-1 uppercase cursor-pointer transition-all duration-200 hover:bg-primary-blue/10 dark:bg-neutral-100 dark:outline-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-900 dark:hover:text-neutral-100;
 }

@@ -24,7 +24,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function sendRegistrationOtp(email: string) {
     const api = useApi()
-    await api('/auth/email-verification', { method: 'POST', body: { email } })
+    return api<{ message?: string }>('/auth/email-verification', { method: 'POST', body: { email } })
   }
 
   async function verifyRegistrationOtp(email: string, otp: string) {
@@ -55,7 +55,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function requestPasswordReset(email: string) {
     const api = useApi()
-    await api('/auth/reset-password/submit-email', { method: 'POST', body: { email } })
+    return api<{ message?: string }>('/auth/reset-password/submit-email', { method: 'POST', body: { email } })
   }
 
   async function confirmPasswordReset(payload: {

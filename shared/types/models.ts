@@ -190,6 +190,7 @@ export interface TestComment {
   likes_count: number
   direct_children_count: number
   direct_children?: TestComment[]
+  youLiked?: boolean
   deleted_at?: string | null
   created_at: string
 }

@@ -1,148 +1,127 @@
 <script setup lang="ts">
-import { z } from 'zod'
-import type { FormSubmitEvent } from '@nuxt/ui'
-
+// 1:1 port of pages/main/Login.jsx from the original React app.
 definePageMeta({ layout: 'auth', middleware: 'guest' })
 useSeoMeta({ title: 'Log in' })
 
 const auth = useAuthStore()
-const toast = useToast()
 const route = useRoute()
-const loading = ref(false)
+const { show: showToast } = useAppToast()
 
-const schema = z.object({
-  email: z.string().email('Enter a valid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters')
+const email = ref('')
+const password = ref('')
+const isLoading = ref(false)
+const isError = ref(false)
+const showSuccessModal = ref(false)
+
+// React sent users back to sessionStorage "last-visit"; this app passes the
+// page to return to as ?redirect=. Only same-site paths are accepted.
+const redirectPath = computed(() => {
+  const target = route.query.redirect
+  return typeof target === 'string' && target.startsWith('/') && !target.startsWith('//') ? target : '/'
 })
-type Schema = z.output<typeof schema>
 
-const state = reactive<Partial<Schema>>({
-  email: '',
-  password: ''
-})
-
-async function onSubmit(event: FormSubmitEvent<Schema>) {
-  loading.value = true
+async function handleSubmit() {
+  isLoading.value = true
+  isError.value = false
   try {
-    await auth.login(event.data)
-    const redirect = (route.query.redirect as string) || '/'
-    await navigateTo(redirect)
+    await auth.login({ email: email.value, password: password.value })
+    showSuccessModal.value = true
+    email.value = ''
+    password.value = ''
   } catch (error) {
-    toast.add({
-      title: 'Log in failed',
-      description: apiErrorMessage(error, 'Invalid credentials.'),
-      color: 'error'
-    })
+    isError.value = true
+    showToast(apiErrorMessage(error, 'Invalid credentials.'), 'error', 10000)
   } finally {
-    loading.value = false
+    isLoading.value = false
   }
 }
+
+const inputClass = 'px-2 pt-1 pb-1.5 text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md focus:outline-none focus:bg-white dark:focus:bg-neutral-900 focus:border-neutral-300 dark:focus:border-neutral-600 focus:ring-4 focus:ring-neutral-100 dark:focus:ring-0 transition'
 </script>
 
 <template>
-  <section class="w-full">
-    <UButton
-      to="/"
-      icon="i-lucide-arrow-left"
-      color="neutral"
-      variant="link"
-      size="sm"
-      class="-ml-2 mb-5 rounded-none font-mono text-xs 2xl:text-sm"
+  <main class="px-4 py-16 max-w-md mx-auto dark:bg-neutral-950">
+    <AuthSuccessModal
+      v-if="showSuccessModal"
+      header="Welcome to UnimeSpace!"
+      message="Your logged in to your account successfully. Redirecting..."
+      :path="redirectPath"
+      @close="showSuccessModal = false"
+    />
+
+    <header class="text-center mb-8">
+      <h1 class="text-4xl font-black text-neutral-900 dark:text-neutral-100 mb-2">
+        Welcome back
+      </h1>
+      <p class="text-neutral-700 dark:text-neutral-200">
+        Sign in to post, not to spy — your info stays private.
+      </p>
+    </header>
+
+    <form
+      class="bg-white dark:bg-neutral-900 rounded-2xl p-6 sm:p-8 shadow"
+      @submit.prevent="handleSubmit"
     >
-      Back to home
-    </UButton>
-
-    <h1 class="mb-1 font-serif text-2xl font-bold leading-tight tracking-tight text-highlighted 2xl:text-3xl">
-      Log in
-    </h1>
-    <p class="mb-5 text-sm text-muted 2xl:text-base">
-      Sign in to keep your session active.
-    </p>
-
-    <div class="mt-[18px] 2xl:mt-6">
-      <fieldset class="min-w-0 border border-main px-3.5 pb-3 pt-2 dark:border-main-dark 2xl:px-5 2xl:pb-5 2xl:pt-3">
-        <legend class="px-1.5 font-mono text-xs font-bold text-highlighted 2xl:text-sm">
-          Log in
-        </legend>
-
-        <UForm
-          :schema="schema"
-          :state="state"
-          @submit="onSubmit"
-        >
-          <UFormField
-            label="Email address"
-            name="email"
-            class="mb-3 2xl:mb-4"
-            :ui="{
-              label: 'mb-1 block font-mono text-xs font-normal text-muted 2xl:text-sm',
-              container: 'mt-1',
-              error: 'mt-1 font-mono text-xs 2xl:text-sm'
-            }"
+      <div class="grid gap-4">
+        <label class="flex flex-col gap-2">
+          <span class="font-medium text-neutral-800 dark:text-neutral-100">Email</span>
+          <input
+            v-model="email"
+            type="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            :class="inputClass"
+            required
           >
-            <UInput
-              v-model="state.email"
-              type="email"
-              placeholder="you@example.com"
-              autocomplete="email"
-              size="sm"
-              color="primary"
-              class="w-full border border-main dark:border-main-dark"
-              :ui="{ base: 'rounded-none bg-transparent placeholder:text-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary 2xl:py-2 2xl:text-base' }"
-            />
-          </UFormField>
-
-          <UFormField
-            label="Password"
-            name="password"
-            class="mb-3 2xl:mb-4"
-            :ui="{
-              label: 'mb-1 block font-mono text-xs font-normal text-muted 2xl:text-sm',
-              container: 'mt-1',
-              error: 'mt-1 font-mono text-xs 2xl:text-sm'
-            }"
-          >
-            <UInput
-              v-model="state.password"
+        </label>
+        <div class="space-y-2">
+          <label class="flex flex-col gap-2">
+            <span class="font-medium text-neutral-800 dark:text-neutral-100">Password</span>
+            <input
+              v-model="password"
               type="password"
               placeholder="••••••••"
               autocomplete="current-password"
-              size="sm"
-              color="primary"
-              class="w-full border border-main dark:border-main-dark"
-              :ui="{ base: 'rounded-none bg-transparent placeholder:text-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary 2xl:py-2 2xl:text-base' }"
-            />
-          </UFormField>
-
-          <div class="mt-1 flex flex-wrap items-center gap-2.5 2xl:gap-3">
-            <UButton
-              type="submit"
-              color="neutral"
-              size="sm"
-              :loading="loading"
-              class="rounded-none px-3.5 py-[7px] font-mono text-xs 2xl:px-4 2xl:py-2 2xl:text-sm"
+              :class="inputClass"
+              required
             >
-              Log in
-            </UButton>
-            <NuxtLink
-              to="/forgot-password"
-              class="font-mono text-xs text-primary underline underline-offset-2 hover:text-primary/80 2xl:text-sm"
-            >
-              Forgot password?
-            </NuxtLink>
-          </div>
-        </UForm>
-
-        <p class="mt-3.5 border-t border-border pt-3 font-mono text-xs text-muted dark:border-border-dark 2xl:mt-5 2xl:pt-4 2xl:text-sm">
-          New to Unime Space?
-          <NuxtLink
-            to="/register"
-            class="text-primary underline underline-offset-2 hover:text-primary/80"
+          </label>
+          <p
+            v-if="isError"
+            class="flex items-center gap-2 text-neutral-700 dark:text-neutral-200 text-xs"
           >
-            Create an account →
-          </NuxtLink>
-        </p>
-      </fieldset>
-    </div>
-  </section>
+            <span>Forgot your password?</span>
+            <NuxtLink
+              to="/reset-password"
+              class="text-primary-blue underline dark:text-neutral-100 dark:font-semibold"
+            >
+              Reset
+            </NuxtLink>
+          </p>
+        </div>
+        <button
+          type="submit"
+          :disabled="isLoading"
+          class="flex justify-center w-full py-2 px-4 rounded-lg bg-primary-blue text-white text-base font-medium text-center hover:bg-primary-blue/90 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-900 dark:hover:text-neutral-100 border border-primary-blue dark:border-neutral-100 transition-colors cursor-pointer"
+        >
+          <span>{{ isLoading ? 'Logging in...' : 'Log In' }}</span>
+          <UIcon
+            v-if="isLoading"
+            name="i-lucide-loader-2"
+            class="block size-6 animate-spin text-white dark:text-neutral-900 text-lg"
+          />
+        </button>
+      </div>
+    </form>
+
+    <p class="flex items-center gap-2 justify-center text-center text-neutral-700 dark:text-neutral-200 text-sm mt-4">
+      <span>New here?</span>
+      <NuxtLink
+        to="/register"
+        class="text-primary-blue underline dark:text-neutral-100 dark:font-semibold"
+      >
+        Create an account
+      </NuxtLink>
+    </p>
+  </main>
 </template>

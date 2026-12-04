@@ -1,346 +1,415 @@
 <script setup lang="ts">
-import { z } from 'zod'
-import type { FormSubmitEvent } from '@nuxt/ui'
-
+// 1:1 port of pages/main/Register.jsx from the original React app.
 definePageMeta({ layout: 'auth', middleware: 'guest' })
 useSeoMeta({ title: 'Sign up' })
 
 const auth = useAuthStore()
-const api = useApi()
-const toast = useToast()
+const { show: showToast, remove: removeToast } = useAppToast()
 
-const step = ref<'email' | 'otp' | 'details'>('email')
-const loading = ref(false)
+const DEFAULT_FORM_VAL = { name: '', username: '', password: '', password_confirmation: '' }
+
+const step = ref(1)
 const email = ref('')
+const otp = ref('')
+const form = reactive({ ...DEFAULT_FORM_VAL })
+const errors = ref<Record<string, string>>({})
+const isPasswordMatch = ref(true)
+const isUsernameValid = ref(false)
+const showSuccessModal = ref(false)
 
-const fieldUi = {
-  label: 'mb-1 block font-mono text-xs font-normal text-muted 2xl:text-sm',
-  container: 'mt-1',
-  error: 'mt-1 font-mono text-xs 2xl:text-sm',
-  help: 'mt-1 font-mono text-xs text-muted 2xl:text-sm'
+const isVerifyingEmail = ref(false)
+const isVerifyingOtp = ref(false)
+const isRegistering = ref(false)
+
+// API errors stay up for 20s, as in React.
+function showApiError(error: unknown, fallback: string) {
+  showToast(apiErrorMessage(error, fallback), 'error', 20000)
 }
 
-const inputUi = {
-  base: 'rounded-none bg-transparent placeholder:text-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary 2xl:py-2 2xl:text-base'
-}
-
-// --- Step 1: email ---
-const emailSchema = z.object({
-  email: z.string().email('Enter a valid email address')
-})
-const emailState = reactive({ email: '' })
-
-async function submitEmail(event: FormSubmitEvent<z.output<typeof emailSchema>>) {
-  loading.value = true
-  try {
-    await auth.sendRegistrationOtp(event.data.email)
-    email.value = event.data.email
-    step.value = 'otp'
-    toast.add({ title: 'Code sent', description: `Check ${email.value} for your verification code.`, color: 'success' })
-  } catch (error) {
-    toast.add({ title: 'Could not send code', description: apiErrorMessage(error), color: 'error' })
-  } finally {
-    loading.value = false
+// React showed this toast for as long as the username had a bad character.
+let specialCharToastId: number | null = null
+function onSpecialCharDetected(hasSpecialChar: boolean) {
+  if (hasSpecialChar && specialCharToastId === null) {
+    specialCharToastId = showToast([
+      { text: 'Oops!', strong: true },
+      { text: ' Username can only contain ' },
+      { text: 'letters, numbers, and underscores (_).', strong: true }
+    ], 'error')
+  } else if (!hasSpecialChar && specialCharToastId !== null) {
+    removeToast(specialCharToastId)
+    specialCharToastId = null
   }
 }
 
-// --- Step 2: otp ---
-const otpSchema = z.object({
-  otp: z.string().length(6, 'Enter the 6-digit code')
-})
-const otpState = reactive({ otp: '' })
+const validateEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+const validatePassword = (value: string) => value.length >= 8
 
-async function submitOtp(event: FormSubmitEvent<z.output<typeof otpSchema>>) {
-  loading.value = true
-  try {
-    await auth.verifyRegistrationOtp(email.value, event.data.otp)
-    step.value = 'details'
-  } catch (error) {
-    toast.add({ title: 'Verification failed', description: apiErrorMessage(error, 'Invalid or expired code.'), color: 'error' })
-  } finally {
-    loading.value = false
-  }
+function clearError(key: string) {
+  if (errors.value[key]) errors.value = { ...errors.value, [key]: '' }
 }
 
-// --- Step 3: account details ---
-const usernameStatus = ref<'idle' | 'checking' | 'available' | 'taken'>('idle')
-
-const detailsSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(255),
-  username: z.string().regex(/^[a-z0-9_]+$/, 'Lowercase letters, numbers, and underscores only').min(3).max(20),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-  password_confirmation: z.string()
-}).refine(data => data.password === data.password_confirmation, {
-  message: 'Passwords do not match',
-  path: ['password_confirmation']
-})
-const detailsState = reactive({
-  name: '',
-  username: '',
-  password: '',
-  password_confirmation: ''
-})
-
-const checkUsername = useDebounceFn(async () => {
-  if (!detailsState.username || !/^[a-z0-9_]{3,20}$/.test(detailsState.username)) {
-    usernameStatus.value = 'idle'
+async function handleEmailVerification() {
+  errors.value = {}
+  if (!validateEmail(email.value)) {
+    errors.value = { email: 'Please enter a valid email address' }
     return
   }
-  usernameStatus.value = 'checking'
+  isVerifyingEmail.value = true
   try {
-    const res = await api<{ isAvailable: boolean }>('/users/isUsernameAvailable', { query: { value: detailsState.username } })
-    usernameStatus.value = res.isAvailable ? 'available' : 'taken'
-  } catch {
-    usernameStatus.value = 'idle'
-  }
-}, 400)
-
-watch(() => detailsState.username, checkUsername)
-
-async function submitDetails(event: FormSubmitEvent<z.output<typeof detailsSchema>>) {
-  loading.value = true
-  try {
-    await auth.register({ ...event.data, email: email.value })
-    toast.add({ title: 'Welcome to Unime Space!', color: 'success' })
-    await navigateTo('/')
+    const res = await auth.sendRegistrationOtp(email.value)
+    if (res?.message) showToast(res.message, 'info', 20000)
+    step.value = 2
   } catch (error) {
-    toast.add({ title: 'Registration failed', description: apiErrorMessage(error), color: 'error' })
+    showApiError(error, 'Failed to send verification code. Please try again.')
   } finally {
-    loading.value = false
+    isVerifyingEmail.value = false
   }
 }
+
+async function handleOtpVerification() {
+  errors.value = {}
+  if (otp.value.length < 6) {
+    errors.value = { otp: 'Please enter a valid OTP code' }
+    return
+  }
+  isVerifyingOtp.value = true
+  try {
+    await auth.verifyRegistrationOtp(email.value, otp.value)
+    step.value = 3
+  } catch (error) {
+    showApiError(error, 'Invalid verification code. Please try again.')
+  } finally {
+    isVerifyingOtp.value = false
+  }
+}
+
+async function handleRegistration() {
+  const newErrors: Record<string, string> = {}
+  if (form.name.length < 2) newErrors.name = 'Name must be at least 2 characters'
+  if (!isUsernameValid.value) newErrors.username = 'Please enter a valid and available username'
+  if (!validatePassword(form.password)) newErrors.password = 'Password must be at least 8 characters'
+  if (!isPasswordMatch.value) newErrors.password_confirmation = 'Passwords do not match'
+  if (Object.keys(newErrors).length > 0) {
+    errors.value = newErrors
+    return
+  }
+  isRegistering.value = true
+  try {
+    await auth.register({ ...form, email: email.value })
+    showSuccessModal.value = true
+  } catch (error) {
+    showApiError(error, 'Registration failed. Please try again.')
+  } finally {
+    isRegistering.value = false
+  }
+}
+
+function onPasswordConfirmationInput() {
+  isPasswordMatch.value = form.password_confirmation === form.password
+  clearError('password_confirmation')
+}
+
+function handleBack() {
+  errors.value = {}
+  if (step.value === 2) {
+    otp.value = ''
+    step.value = 1
+  } else if (step.value === 3) {
+    Object.assign(form, DEFAULT_FORM_VAL)
+    step.value = 2
+  }
+}
+
+async function handleResendCode() {
+  isVerifyingEmail.value = true
+  try {
+    await auth.sendRegistrationOtp(email.value)
+    showToast('Verification code resent successfully!', 'info', 20000)
+  } catch (error) {
+    showApiError(error, 'Failed to resend code. Please try again.')
+  } finally {
+    isVerifyingEmail.value = false
+  }
+}
+
+const steps = [
+  { label: 'Verify Email' },
+  { label: 'Enter Code', inactiveClass: 'bg-gray-200 text-gray-500' },
+  { label: 'Create Account', inactiveClass: 'bg-gray-200 text-gray-500' }
+]
+
+const inputBase = 'px-2 pt-1 pb-1.5 text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 bg-neutral-50 dark:bg-neutral-800 rounded-md focus:outline-none transition'
+const inputOk = 'border border-neutral-200 dark:border-neutral-700 focus:bg-white dark:focus:bg-neutral-900 focus:border-neutral-300 dark:focus:border-neutral-600 focus:ring-4 focus:ring-neutral-100 dark:focus:ring-0'
+const inputErr = 'border border-red-300 dark:border-red-600 focus:border-red-500 dark:focus:border-red-500 focus:ring-4 focus:ring-red-100 dark:focus:ring-0'
+const inputClass = (hasError: unknown) => [inputBase, hasError ? inputErr : inputOk]
+
+const ctaClass = 'btn-cta bg-primary-yellow text-neutral-900 font-semibold hover:bg-primary-yellow/90 w-full disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 py-2.5 rounded-lg transition-all'
+const backClass = 'px-4 py-2.5 rounded-lg border border-gray-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-gray-50 dark:hover:bg-neutral-800 transition-all'
 </script>
 
 <template>
-  <section class="w-full">
-    <UButton
-      to="/"
-      icon="i-lucide-arrow-left"
-      color="neutral"
-      variant="link"
-      size="sm"
-      class="-ml-2 mb-5 rounded-none font-mono text-xs 2xl:text-sm"
-    >
-      Back to home
-    </UButton>
+  <div>
+    <AuthSuccessModal
+      v-if="showSuccessModal"
+      header="Welcome to UnimeSpace!"
+      message="Your account has been created successfully. Redirecting you to home..."
+      path="/"
+      @close="showSuccessModal = false"
+    />
 
-    <h1 class="mb-1 font-serif text-2xl font-bold leading-tight tracking-tight text-highlighted 2xl:text-3xl">
-      Create your account
-    </h1>
-    <p class="mb-5 text-sm text-muted 2xl:text-base">
-      <template v-if="step === 'email'">
-        Step 1 of 3 — verify your email.
-      </template>
-      <template v-else-if="step === 'otp'">
-        Step 2 of 3 — enter the code we sent you.
-      </template>
-      <template v-else>
-        Step 3 of 3 — set up your profile.
-      </template>
-    </p>
+    <main class="px-4 py-16 max-w-md mx-auto dark:bg-neutral-950">
+      <header class="text-center mb-8">
+        <h1 class="text-4xl font-black text-neutral-900 dark:text-neutral-100 mb-2">
+          Join UnimeSpace
+        </h1>
+        <p class="text-neutral-700 dark:text-neutral-200">
+          Create your account and start learning, sharing, and vibing.
+        </p>
+      </header>
 
-    <div class="mt-[18px] 2xl:mt-6">
-      <fieldset class="min-w-0 border border-main px-3.5 pb-3 pt-2 dark:border-main-dark 2xl:px-5 2xl:pb-5 2xl:pt-3">
-        <legend class="px-1.5 font-mono text-xs font-bold text-highlighted 2xl:text-sm">
-          Create account
-        </legend>
+      <AuthStepIndicator
+        :step="step"
+        :steps="steps"
+      />
 
-        <UForm
-          v-if="step === 'email'"
-          :schema="emailSchema"
-          :state="emailState"
-          @submit="submitEmail"
-        >
-          <UFormField
-            label="Email address"
-            name="email"
-            class="mb-3 2xl:mb-4"
-            :ui="fieldUi"
-          >
-            <UInput
-              v-model="emailState.email"
+      <!-- Step 1: email -->
+      <form
+        v-if="step === 1"
+        class="bg-white dark:bg-neutral-900 rounded-2xl p-6 sm:p-8 shadow"
+        @submit.prevent="handleEmailVerification"
+      >
+        <div class="grid gap-6">
+          <label class="flex flex-col gap-2">
+            <span class="font-medium text-neutral-800 dark:text-neutral-100">Email</span>
+            <input
+              v-model="email"
               type="email"
               placeholder="you@example.com"
               autocomplete="email"
-              size="sm"
-              color="primary"
-              class="w-full border border-main dark:border-main-dark"
-              :ui="inputUi"
-            />
-          </UFormField>
-
-          <div class="mt-1 flex flex-wrap items-center gap-2.5 2xl:gap-3">
-            <UButton
-              type="submit"
-              color="neutral"
-              size="sm"
-              :loading="loading"
-              class="rounded-none px-3.5 py-[7px] font-mono text-xs 2xl:px-4 2xl:py-2 2xl:text-sm"
+              :class="inputClass(errors.email)"
+              required
+              @input="clearError('email')"
             >
-              Send verification code
-            </UButton>
-          </div>
-        </UForm>
-
-        <UForm
-          v-else-if="step === 'otp'"
-          :schema="otpSchema"
-          :state="otpState"
-          @submit="submitOtp"
-        >
-          <UFormField
-            label="Verification code"
-            name="otp"
-            :help="`Sent to ${email}`"
-            class="mb-3 2xl:mb-4"
-            :ui="fieldUi"
+            <span
+              v-if="errors.email"
+              class="text-red-500 text-sm"
+            >{{ errors.email }}</span>
+          </label>
+          <button
+            type="submit"
+            :disabled="isVerifyingEmail"
+            :class="ctaClass"
           >
-            <UInput
-              v-model="otpState.otp"
-              maxlength="6"
-              placeholder="000000"
+            <UIcon
+              v-if="isVerifyingEmail"
+              name="i-lucide-loader-2"
+              class="block animate-spin h-5 w-5"
+            />
+            {{ isVerifyingEmail ? 'Sending Code...' : 'Verify Email' }}
+          </button>
+        </div>
+      </form>
+
+      <!-- Step 2: code -->
+      <form
+        v-else-if="step === 2"
+        class="bg-white dark:bg-neutral-900 rounded-2xl p-6 sm:p-8 shadow"
+        @submit.prevent="handleOtpVerification"
+      >
+        <div class="grid gap-6">
+          <label class="flex flex-col gap-2">
+            <span class="font-medium text-neutral-800 dark:text-neutral-200">Verification Code</span>
+            <input
+              v-model="otp"
+              type="text"
+              placeholder="Enter 6-digit code"
               autocomplete="one-time-code"
-              size="sm"
-              color="primary"
-              class="w-full border border-main dark:border-main-dark"
-              :ui="inputUi"
-            />
-          </UFormField>
+              maxlength="6"
+              :class="inputClass(errors.otp)"
+              required
+              @input="clearError('otp')"
+            >
+            <span
+              v-if="errors.otp"
+              class="text-red-500 text-sm"
+            >{{ errors.otp }}</span>
+          </label>
 
-          <div class="mt-1 flex flex-wrap items-center gap-2.5 2xl:gap-3">
-            <UButton
+          <div class="flex gap-3">
+            <button
+              type="button"
+              :class="backClass"
+              @click="handleBack"
+            >
+              Back
+            </button>
+            <button
               type="submit"
-              color="neutral"
-              size="sm"
-              :loading="loading"
-              class="rounded-none px-3.5 py-[7px] font-mono text-xs 2xl:px-4 2xl:py-2 2xl:text-sm"
+              :disabled="isVerifyingOtp"
+              :class="ctaClass"
             >
-              Verify code
-            </UButton>
-            <UButton
-              variant="link"
-              color="neutral"
-              size="sm"
-              class="rounded-none font-mono text-xs 2xl:text-sm"
-              @click="step = 'email'"
-            >
-              Use a different email
-            </UButton>
+              <UIcon
+                v-if="isVerifyingOtp"
+                name="i-lucide-loader-2"
+                class="block animate-spin h-5 w-5"
+              />
+              {{ isVerifyingOtp ? 'Verifying...' : 'Verify Code' }}
+            </button>
           </div>
-        </UForm>
 
-        <UForm
-          v-else
-          :schema="detailsSchema"
-          :state="detailsState"
-          @submit="submitDetails"
-        >
-          <UFormField
-            label="Name"
-            name="name"
-            class="mb-3 2xl:mb-4"
-            :ui="fieldUi"
+          <button
+            type="button"
+            :disabled="isVerifyingEmail"
+            class="text-sm text-primary-blue dark:text-blue-400 underline hover:no-underline disabled:opacity-50"
+            @click="handleResendCode"
           >
-            <UInput
-              v-model="detailsState.name"
+            {{ isVerifyingEmail ? 'Sending...' : 'Resend Code' }}
+          </button>
+        </div>
+      </form>
+
+      <!-- Step 3: account details -->
+      <form
+        v-else
+        class="bg-white dark:bg-neutral-900 rounded-2xl p-6 sm:p-8 shadow"
+        @submit.prevent="handleRegistration"
+      >
+        <div class="grid gap-6">
+          <label class="flex flex-col gap-2">
+            <span class="font-medium text-neutral-800 dark:text-neutral-200">Name</span>
+            <input
+              v-model="form.name"
+              type="text"
               placeholder="John Doe"
               autocomplete="name"
-              size="sm"
-              color="primary"
-              class="w-full border border-main dark:border-main-dark"
-              :ui="inputUi"
-            />
-          </UFormField>
-
-          <UFormField
-            label="Username"
-            name="username"
-            :help="usernameStatus === 'taken' ? 'This username is already taken' : usernameStatus === 'available' ? 'Username is available' : 'Lowercase letters, numbers, and underscores only'"
-            class="mb-3 2xl:mb-4"
-            :ui="fieldUi"
-          >
-            <UInput
-              v-model="detailsState.username"
-              placeholder="john_doe"
-              autocomplete="username"
-              size="sm"
-              class="w-full border border-main dark:border-main-dark"
-              :color="usernameStatus === 'taken' ? 'error' : usernameStatus === 'available' ? 'success' : 'primary'"
-              :ui="inputUi"
+              :class="inputClass(errors.name)"
+              required
+              @input="clearError('name')"
             >
-              <template #trailing>
-                <UIcon
-                  v-if="usernameStatus === 'checking'"
-                  name="i-lucide-loader-circle"
-                  class="animate-spin"
-                />
-                <UIcon
-                  v-else-if="usernameStatus === 'available'"
-                  name="i-lucide-check"
-                  class="text-success"
-                />
-                <UIcon
-                  v-else-if="usernameStatus === 'taken'"
-                  name="i-lucide-x"
-                  class="text-error"
-                />
-              </template>
-            </UInput>
-          </UFormField>
+            <span
+              v-if="errors.name"
+              class="text-red-500 text-sm"
+            >{{ errors.name }}</span>
+          </label>
 
-          <UFormField
-            label="Password"
-            name="password"
-            class="mb-3 2xl:mb-4"
-            :ui="fieldUi"
-          >
-            <PasswordInput
-              v-model="detailsState.password"
-              placeholder="At least 8 characters"
-              autocomplete="new-password"
-              class="w-full border border-main dark:border-main-dark"
-              :ui="inputUi"
+          <div>
+            <NameAvailabilityInput
+              v-model="form.username"
+              check-url="/users/isUsernameAvailable"
+              label="Username"
+              placeholder="johndoe"
+              @update:model-value="clearError('username')"
+              @validation-change="isUsernameValid = $event"
+              @special-char-detected="onSpecialCharDetected"
             />
-          </UFormField>
-
-          <UFormField
-            label="Confirm password"
-            name="password_confirmation"
-            class="mb-3 2xl:mb-4"
-            :ui="fieldUi"
-          >
-            <PasswordInput
-              v-model="detailsState.password_confirmation"
-              placeholder="Re-enter your password"
-              autocomplete="new-password"
-              class="w-full border border-main dark:border-main-dark"
-              :ui="inputUi"
-            />
-          </UFormField>
-
-          <div class="mt-1 flex flex-wrap items-center gap-2.5 2xl:gap-3">
-            <UButton
-              type="submit"
-              color="neutral"
-              size="sm"
-              :loading="loading"
-              class="rounded-none px-3.5 py-[7px] font-mono text-xs 2xl:px-4 2xl:py-2 2xl:text-sm"
-            >
-              Create account
-            </UButton>
+            <span
+              v-if="errors.username"
+              class="text-red-500 text-sm mt-1 block"
+            >{{ errors.username }}</span>
           </div>
-        </UForm>
 
-        <p class="mt-3.5 border-t border-border pt-3 font-mono text-xs text-muted dark:border-border-dark 2xl:mt-5 2xl:pt-4 2xl:text-sm">
-          Already have an account?
-          <NuxtLink
-            to="/login"
-            class="text-primary underline underline-offset-2 hover:text-primary/80"
+          <!-- Prevents auto complete -->
+          <input
+            type="text"
+            name="fake-user"
+            autocomplete="username"
+            style="display: none"
           >
-            Log in →
-          </NuxtLink>
-        </p>
-      </fieldset>
-    </div>
-  </section>
+
+          <label class="flex flex-col gap-2">
+            <span class="font-medium text-neutral-800 dark:text-neutral-200">Password</span>
+            <input
+              v-model="form.password"
+              type="password"
+              placeholder="••••••••"
+              autocomplete="new-password"
+              :class="inputClass(errors.password)"
+              required
+              @input="clearError('password')"
+            >
+            <span
+              v-if="errors.password"
+              class="text-red-500 text-sm"
+            >{{ errors.password }}</span>
+          </label>
+
+          <label class="flex flex-col gap-2">
+            <span class="font-medium text-neutral-800 dark:text-neutral-200">Confirm Password</span>
+            <input
+              v-model="form.password_confirmation"
+              type="password"
+              placeholder="••••••••"
+              autocomplete="new-password"
+              :class="inputClass(!isPasswordMatch || errors.password_confirmation)"
+              required
+              @input="onPasswordConfirmationInput"
+            >
+            <span
+              v-if="!isPasswordMatch"
+              class="text-red-500 text-sm"
+            >Passwords do not match</span>
+            <span
+              v-if="errors.password_confirmation"
+              class="text-red-500 text-sm"
+            >{{ errors.password_confirmation }}</span>
+          </label>
+
+          <div class="rounded-md bg-yellow-50 dark:bg-neutral-900/70 border border-yellow-200 dark:border-neutral-700 p-4 my-2 flex items-start gap-2 text-sm">
+            <UIcon
+              name="i-lucide-circle-alert"
+              class="block h-5 w-5 mt-0.5 text-yellow-500 dark:text-yellow-400 flex-shrink-0"
+              aria-hidden="true"
+            />
+            <div>
+              <p class="text-neutral-800 dark:text-neutral-200 mb-1">
+                Please review our
+                <a
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-primary-blue dark:text-neutral-100 font-semibold underline hover:text-primary-yellow dark:hover:text-primary-yellow transition"
+                >Terms &amp; Conditions</a>
+                before completing your registration.
+              </p>
+              <p class="text-xs text-neutral-600 dark:text-neutral-400">
+                By registering, you agree to our platform's terms and conditions.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex gap-3">
+            <button
+              type="button"
+              :class="backClass"
+              @click="handleBack"
+            >
+              Back
+            </button>
+            <button
+              type="submit"
+              :disabled="isRegistering || !isPasswordMatch"
+              :class="ctaClass"
+            >
+              <UIcon
+                v-if="isRegistering"
+                name="i-lucide-loader-2"
+                class="block animate-spin h-5 w-5"
+              />
+              {{ isRegistering ? 'Creating Account...' : 'Create Account' }}
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <p class="text-center text-neutral-700 dark:text-neutral-200 mt-6">
+        Already have an account?
+        <NuxtLink
+          to="/login"
+          class="text-primary-blue dark:text-neutral-100 dark:font-semibold underline hover:no-underline"
+        >
+          Login
+        </NuxtLink>
+      </p>
+    </main>
+  </div>
 </template>
