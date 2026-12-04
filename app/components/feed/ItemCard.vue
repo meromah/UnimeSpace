@@ -97,10 +97,6 @@ const files = computed(() => (isPost.value ? (post.value.files ?? []) : []).filt
 
 // API duration is in seconds; the React app printed it raw as "N min".
 const durationMinutes = computed(() => (test.value.duration ? Math.round(test.value.duration / 60) : null))
-
-function openItem() {
-  navigateTo(itemHref.value)
-}
 </script>
 
 <template>
@@ -165,12 +161,16 @@ function openItem() {
     <!-- Content: test -->
     <div
       v-if="!isPost"
-      class="flex flex-col gap-2 p-4 hover:bg-primary-bg dark:hover:bg-neutral-800 transition-colors duration-200 cursor-pointer"
-      @click="openItem"
+      class="relative flex flex-col gap-2 p-4 hover:bg-primary-bg dark:hover:bg-neutral-800 transition-colors duration-200 cursor-pointer"
     >
       <div>
+        <!-- A real link (works before JS loads, crawlable, Ctrl+click), stretched
+             over the whole area so the card stays clickable like React's. -->
         <h4 class="text-xl font-bold text-neutral-900 dark:text-neutral-100 mb-2 line-clamp-2">
-          {{ test.title }}
+          <NuxtLink
+            :to="itemHref"
+            class="after:absolute after:inset-0 focus:outline-none focus-visible:underline"
+          >{{ test.title }}</NuxtLink>
         </h4>
         <p class="text-neutral-600 dark:text-neutral-400 text-sm mb-4 line-clamp-3">
           {{ test.description }}
@@ -210,12 +210,16 @@ function openItem() {
     <!-- Content: post -->
     <div
       v-else
-      class="flex flex-col gap-2 p-4 hover:bg-primary-bg dark:hover:bg-neutral-800 transition-colors duration-200 cursor-pointer"
-      @click="openItem"
+      class="relative flex flex-col gap-2 p-4 hover:bg-primary-bg dark:hover:bg-neutral-800 transition-colors duration-200 cursor-pointer"
     >
       <div>
+        <!-- A real link (works before JS loads, crawlable, Ctrl+click), stretched
+             over the whole area so the card stays clickable like React's. -->
         <h2 class="text-xl font-semibold text-neutral-900 dark:text-neutral-100 mb-3 pb-3 border-b border-neutral-200 dark:border-neutral-700">
-          {{ post.title }}
+          <NuxtLink
+            :to="itemHref"
+            class="after:absolute after:inset-0 focus:outline-none focus-visible:underline"
+          >{{ post.title }}</NuxtLink>
         </h2>
         <div>
           <!-- eslint-disable vue/no-v-html -- sanitized by renderMarkdown (DOMPurify) -->
@@ -229,20 +233,23 @@ function openItem() {
           <button
             v-if="isOverflowing"
             type="button"
-            class="mt-2 text-sm font-medium text-primary-blue dark:text-blue-400 hover:text-primary-blue/90 dark:hover:text-blue-500 focus:outline-none transition-colors cursor-pointer"
-            @click.stop="openItem"
+            class="relative z-10 mt-2 text-sm font-medium text-primary-blue dark:text-blue-400 hover:text-primary-blue/90 dark:hover:text-blue-500 focus:outline-none transition-colors cursor-pointer"
+            @click.stop="navigateTo(itemHref)"
           >
             Read More
           </button>
         </div>
       </div>
 
+      <!-- above the stretched link: these open the gallery / download -->
       <FeedPostImages
         v-if="images.length"
+        class="relative z-10"
         :images="images"
       />
       <FeedPostFiles
         v-if="files.length"
+        class="relative z-10"
         :files="files"
       />
     </div>
