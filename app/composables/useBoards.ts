@@ -17,6 +17,7 @@ export interface Board {
   banner: BoardFileRef | null
   avatar: BoardFileRef | null
   posts_count: number
+  tests_count: number
   subscribers_count: number
   created_at: string
 }

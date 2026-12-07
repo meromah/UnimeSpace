@@ -3,7 +3,10 @@ import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 
 definePageMeta({ middleware: 'auth' })
-useSeoMeta({ title: 'Create a board' })
+useSeoMeta({
+  title: 'Create a board',
+  description: 'Start a community around a topic, with posts and tests.'
+})
 
 const boards = useBoards()
 const toast = useToast()
@@ -55,6 +58,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         <h1 class="text-lg font-semibold">
           Create a board
         </h1>
+        <p class="text-sm text-muted">
+          A board is a community around a topic, where members share posts and take tests.
+        </p>
       </template>
 
       <UForm

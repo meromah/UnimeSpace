@@ -1,9 +1,8 @@
 <script setup lang="ts">
-// 1:1 port of BoardPage.jsx / DescPage.jsx: community header, the board's
-// "What is on your mind" box (inline CreatePost) or the desc's Create Test
-// button, the sort menu, and the item cards with infinite scroll.
+// 1:1 port of BoardPage.jsx: community header, then the board's posts (with the
+// "What is on your mind" box) or its tests (with Create Test) as two tabs kept
+// in ?tab=, the sort menu, and the item cards, one page at a time.
 const props = defineProps<{
-  kind: 'board' | 'desc'
   name: string
 }>()
 
@@ -11,8 +10,18 @@ const api = useApi()
 const route = useRoute()
 const auth = useAuthStore()
 
-const isBoard = computed(() => props.kind === 'board')
-const base = computed(() => `/${isBoard.value ? 'boards' : 'descs'}/${props.name}`)
+const base = computed(() => `/boards/${props.name}`)
+
+const TABS = [
+  { id: 'posts', label: 'Posts' },
+  { id: 'tests', label: 'Tests' }
+] as const
+const tab = useQueryChoice<'posts' | 'tests'>('tab', TABS.map(t => t.id), 'posts')
+const isPosts = computed(() => tab.value === 'posts')
+// Links, not buttons, so crawlers can reach the tests of a board.
+function tabLink(id: 'posts' | 'tests') {
+  return { query: { ...route.query, tab: id === 'posts' ? undefined : id, page: undefined } }
+}
 
 // --- feed ---------------------------------------------------------------
 const SORT_OPTIONS = [
@@ -23,16 +32,16 @@ const SORT_OPTIONS = [
 ] as const
 const sort = useQueryChoice<string>('sort', SORT_OPTIONS.map(o => o.id), 'latest')
 
-// The community (header) and its posts/tests are independent: load them at the same time.
+// The board (header) and its posts/tests are independent: load them at the same time.
 const [
   { data: communityData, error: communityError, refresh: refreshCommunity },
   { page, limit, items, likedIds, hasMore, pending: feedPending, error: feedError, refresh: refreshFeed, remove }
 ] = await Promise.all([useAsyncData(
-  `community-${props.kind}-${props.name}`,
-  () => api<{ data: Board | Desc, subscribed?: number[] }>(base.value)
+  `community-${props.name}`,
+  () => api<{ data: Board, subscribed?: number[] }>(base.value)
 ), usePagedFeed<Post | Test>({
-  key: () => `${props.kind}:${props.name}:${sort.value}`,
-  fetchPage: (page, limit) => api<{ data: (Post | Test)[], liked?: number[] }>(`${base.value}/${isBoard.value ? 'posts' : 'tests'}`, {
+  key: () => `board:${props.name}:${tab.value}:${sort.value}`,
+  fetchPage: (page, limit) => api<{ data: (Post | Test)[], liked?: number[] }>(`${base.value}/${tab.value}`, {
     query: { [sort.value]: 1, page, limit }
   })
 })])
@@ -43,7 +52,7 @@ const notFound = computed(() => (communityError.value as { statusCode?: number }
 if (import.meta.server && notFound.value) setResponseStatus(useRequestEvent()!, 404)
 
 useSeoMeta({
-  title: () => `${isBoard.value ? 'b/' : 'd/'}${props.name}`,
+  title: () => `b/${props.name}`,
   description: () => community.value?.description || undefined
 })
 
@@ -51,14 +60,13 @@ useSeoMeta({
 const recent = useRecentCommunities()
 onMounted(() => {
   watch(community, (v) => {
-    if (v) recent.add(props.kind, props.name)
+    if (v) recent.add(props.name)
   }, { immediate: true })
 })
 
 // The header knows how many posts/tests there are.
 const totalPages = computed(() => {
-  const c = community.value as (Board & Desc) | null
-  const count = Number(isBoard.value ? c?.posts_count : c?.tests_count)
+  const count = Number(isPosts.value ? community.value?.posts_count : community.value?.tests_count)
   return count > 0 ? Math.ceil(count / limit) : null
 })
 
@@ -73,7 +81,7 @@ async function reloadFeed() {
   refreshCommunity()
 }
 
-// --- create post (board) / create test (desc) ----------------------------
+// --- create post ------------------------------------------------------
 const showCreatePost = ref(false)
 const initials = computed(() => {
   const name = auth.isLoggedIn ? auth.user?.name : 'User'
@@ -105,14 +113,31 @@ function onPostCreated() {
     <div class="flex flex-col gap-4">
       <div class="w-full mx-auto px-4 py-8">
         <CommunityHeader
-          :kind="kind"
           :community="community"
           :subscribed="subscribed"
           @changed="refreshCommunity()"
         />
 
-        <!-- Board: create post box -->
-        <template v-if="isBoard">
+        <nav
+          class="flex gap-6 mb-6 border-b border-neutral-200 dark:border-neutral-700"
+          aria-label="Board content"
+        >
+          <NuxtLink
+            v-for="t in TABS"
+            :key="t.id"
+            :to="tabLink(t.id)"
+            class="-mb-px pb-2 text-sm font-medium border-b-2 transition-colors"
+            :class="tab === t.id
+              ? 'border-primary-blue text-neutral-900 dark:border-neutral-100 dark:text-neutral-100'
+              : 'border-transparent text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'"
+            :aria-current="tab === t.id ? 'page' : undefined"
+          >
+            {{ t.label }}
+          </NuxtLink>
+        </nav>
+
+        <!-- Posts: create post box -->
+        <template v-if="isPosts">
           <div class="bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-700 mb-6">
             <div
               v-if="!showCreatePost"
@@ -163,12 +188,12 @@ function onPostCreated() {
           </div>
         </template>
 
-        <!-- Desc: heading, sort and Create Test -->
+        <!-- Tests: heading, sort and Create Test -->
         <div
           v-else
           class="flex items-center justify-between mb-6"
         >
-          <h2 class="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
+          <h2 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
             Tests
           </h2>
           <div class="flex items-center gap-3">
@@ -195,7 +220,6 @@ function onPostCreated() {
         <!-- Feed frame; React showed the empty state inside it (and an empty frame otherwise). -->
         <div
           class="bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-700"
-          :class="isBoard ? '' : 'shadow-sm'"
         >
           <div
             v-if="!items.length && !feedPending"
@@ -208,10 +232,10 @@ function onPostCreated() {
               />
             </div>
             <h3 class="text-lg font-medium text-neutral-900 dark:text-neutral-100 mb-2">
-              {{ isBoard ? 'Nothing yet!' : 'No tests yet' }}
+              {{ isPosts ? 'Nothing yet!' : 'No tests yet' }}
             </h3>
             <p class="text-neutral-600 dark:text-neutral-300 text-sm text-center max-w-sm">
-              {{ isBoard ? 'Be the first to share something!' : 'Be the first to create a test in this desc!' }}
+              {{ isPosts ? 'Be the first to share something!' : 'Be the first to create a test on this board!' }}
             </p>
           </div>
         </div>
@@ -220,12 +244,12 @@ function onPostCreated() {
       <div v-if="items.length">
         <div
           v-for="(item, index) in items"
-          :key="`${kind}-${sort}-${item.id}`"
+          :key="`${tab}-${sort}-${item.id}`"
           class="px-4 md:px-6"
         >
           <FeedItemCard
             :item="item"
-            :item-type="isBoard ? 'post' : 'test'"
+            :item-type="isPosts ? 'post' : 'test'"
             :is-liked="likedIds.has(item.id)"
             :is-first="index === 0"
             @deleted="onDeleted"

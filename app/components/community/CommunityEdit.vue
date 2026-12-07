@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// 1:1 port of EditCommunity.jsx (EditBoard / EditDesc): images, name with
+// 1:1 port of EditCommunity.jsx (EditBoard): images, name with
 // availability check, description. Only the author gets the form.
 const props = defineProps<{
-  kind: 'board' | 'desc'
   name: string
 }>()
 
@@ -10,20 +9,17 @@ const api = useApi()
 const auth = useAuthStore()
 const { show: showToast, remove: removeToast } = useAppToast()
 
-const isBoard = computed(() => props.kind === 'board')
-const label = computed(() => (isBoard.value ? 'Board' : 'Desc'))
-const plural = computed(() => (isBoard.value ? 'boards' : 'descs'))
-const base = computed(() => `/${plural.value}/${props.name}`)
+const base = computed(() => `/boards/${props.name}`)
 
 const { data, error, refresh } = await useAsyncData(
-  `community-edit-${props.kind}-${props.name}`,
-  () => api<{ data: Board | Desc }>(base.value)
+  `community-edit-${props.name}`,
+  () => api<{ data: Board }>(base.value)
 )
 const community = computed(() => data.value?.data ?? null)
 const status = computed(() => (error.value as { statusCode?: number } | null)?.statusCode)
 const isOwner = computed(() => !!community.value && auth.user?.username === community.value.author?.username)
 
-useSeoMeta({ title: () => `Edit ${label.value}` })
+useSeoMeta({ title: 'Edit Board' })
 
 const communityName = ref('')
 const description = ref('')
@@ -53,11 +49,11 @@ function onSpecialCharDetected(has: boolean) {
   }
 }
 
-// React: upload to /files/{kind}s/{name}/{slot} → hash, then POST the hash.
+// React: upload to /files/boards/{name}/{slot} → hash, then POST the hash.
 async function uploadTo(slot: 'avatar' | 'banner', file: File) {
   const form = new FormData()
   form.append('files[]', file)
-  const res = await api<{ hash?: string, data?: { hash?: string } }>(`/files/${plural.value}/${props.name}/${slot}`, { method: 'POST', body: form })
+  const res = await api<{ hash?: string, data?: { hash?: string } }>(`/files/boards/${props.name}/${slot}`, { method: 'POST', body: form })
   return res.hash || res.data?.hash
 }
 function setImage(slot: 'avatar' | 'banner', hash: string) {
@@ -74,8 +70,8 @@ async function submit() {
   saving.value = true
   try {
     await api(base.value, { method: 'PUT', body: { name: newName, description: newDescription } })
-    showToast(`${label.value} updated successfully!`, 'success')
-    setTimeout(() => navigateTo(`/${plural.value}/${newName}`, { replace: true }), 1500)
+    showToast('Board updated successfully!', 'success')
+    setTimeout(() => navigateTo(`/boards/${newName}`, { replace: true }), 1500)
   } catch (err) {
     showToast(apiErrorMessage(err), 'error')
   } finally {
@@ -99,10 +95,10 @@ async function submit() {
       <div class="text-center p-2 md:p-6">
         <!-- React's from-blue-600 to-indigo-600 (stock indigo written out: main.css repoints indigo-*) -->
         <h1 class="text-3xl font-bold bg-gradient-to-r from-blue-600 to-[oklch(51.1%_0.262_276.966)] dark:from-blue-400 dark:to-[oklch(67.3%_0.182_276.935)] bg-clip-text text-transparent mb-2">
-          Edit {{ label }}
+          Edit Board
         </h1>
         <p class="text-slate-600 dark:text-neutral-300">
-          Update {{ label.toLowerCase() }} information and images
+          Update board information and images
         </p>
       </div>
 
@@ -120,8 +116,8 @@ async function submit() {
             :update-banner="(hash: string) => setImage('banner', hash)"
             :delete-avatar="() => deleteImage('avatar')"
             :delete-banner="() => deleteImage('banner')"
-            :avatar-alt="`${label} avatar`"
-            :banner-alt="`${label} banner`"
+            avatar-alt="Board avatar"
+            banner-alt="Board banner"
             @error="(message: string) => showToast(message, 'error')"
             @uploading="(v: boolean) => isImageUploading = v"
             @changed="refresh()"
@@ -129,10 +125,10 @@ async function submit() {
 
           <NameAvailabilityInput
             v-model="communityName"
-            :check-url="isBoard ? '/boards/isBoardNameAvailable' : '/descs/isNameAvailable'"
-            :label="`${label} Name`"
-            :placeholder="isBoard ? 'e.g., Study-Resources, Design-Inspirations' : 'e.g., Math-Quiz, Science-Test'"
-            :url-prefix="isBoard ? 'b/' : 'd/'"
+            check-url="/boards/isBoardNameAvailable"
+            label="Board Name"
+            placeholder="e.g., Study-Resources, Design-Inspirations"
+            url-prefix="b/"
             :original-name="community.name"
             allow-uppercase
             @validation-change="(v: boolean) => isNameValid = v"
@@ -145,7 +141,7 @@ async function submit() {
             </label>
             <textarea
               v-model="description"
-              :placeholder="isBoard ? 'What is this board about?' : 'What is this desc about?'"
+              placeholder="What is this board about?"
               class="w-full min-h-[120px] px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg focus:outline-none focus:bg-white dark:focus:bg-neutral-900 focus:border-neutral-300 dark:focus:border-neutral-600 focus:ring-4 focus:ring-neutral-100 dark:focus:ring-0 transition resize-y"
               rows="4"
               required

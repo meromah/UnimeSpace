@@ -27,9 +27,9 @@ const isPost = computed(() => props.itemType === 'post')
 const post = computed(() => data.value as Post)
 const test = computed(() => data.value as Test)
 
-const communityName = computed(() => (isPost.value ? post.value.board?.name : test.value.desc?.name) ?? '')
-const communityLabel = computed(() => `${isPost.value ? 'b/' : 'd/'}${communityName.value}`)
-const communityHref = computed(() => `/${isPost.value ? 'boards' : 'descs'}/${communityName.value}`)
+const communityName = computed(() => data.value.board?.name ?? '')
+const communityLabel = computed(() => `b/${communityName.value}`)
+const communityHref = computed(() => `/boards/${communityName.value}`)
 const itemHref = computed(() => `${communityHref.value}/${isPost.value ? 'posts' : 'tests'}/${data.value.id}`)
 
 // --- like -------------------------------------------------------------

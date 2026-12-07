@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 1:1 port of DeleteModal.jsx (used by DeletePostModal, DeleteCommentModal,
-// DeleteBoardModal, DeleteDescModal). `confirm` performs the request.
+// DeleteBoardModal). `confirm` performs the request.
 const props = withDefaults(defineProps<{
   open: boolean
   confirm: () => Promise<unknown>

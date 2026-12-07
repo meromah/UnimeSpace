@@ -14,7 +14,8 @@ const name = route.params.name as string
 
 const schema = z.object({
   title: z.string().min(1).max(255),
-  description: z.string().max(2000).optional(),
+  // the API rejects a test without a description, even an empty one (UnimeSpaceApi#23)
+  description: z.string().trim().min(1, 'A description is required').max(2000),
   duration: z.number().min(1).max(3600).optional()
 })
 type Schema = z.output<typeof schema>
@@ -30,17 +31,16 @@ const noDuration = ref(false)
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   loading.value = true
   try {
-    // description must always be sent — the API errors on a missing key even though it's optional.
-    const res = await api<{ data: Test }>(`/descs/${name}/tests`, {
+    const res = await api<{ data: Test }>(`/boards/${name}/tests`, {
       method: 'POST',
       body: {
         title: event.data.title,
-        description: event.data.description ?? '',
+        description: event.data.description,
         ...(noDuration.value ? {} : { duration: event.data.duration })
       }
     })
     toast.add({ title: 'Test created as a draft', description: 'Add questions before publishing.', color: 'success' })
-    await navigateTo(`/descs/${name}/tests/${res.data.id}/edit`)
+    await navigateTo(`/boards/${name}/tests/${res.data.id}/edit`)
   } catch (error) {
     toast.add({ title: 'Could not create test', description: apiErrorMessage(error), color: 'error' })
   } finally {

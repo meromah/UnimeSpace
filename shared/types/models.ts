@@ -12,7 +12,7 @@ export interface FileAsset {
   created_at: string
 }
 
-// Avatar/banner/attachment pivot rows (UserFile, BoardFile, DescFile, TestFile,
+// Avatar/banner/attachment pivot rows (UserFile, BoardFile, TestFile,
 // QuestionFile...) only ever expose the raw hash column in JSON, never the
 // full File metadata — build a display URL with `fileUrl(ref.file_hash, apiBase)`.
 export interface FileHashRef {
@@ -60,6 +60,7 @@ export interface Board {
   banner?: FileHashRef | null
   avatar?: FileHashRef | null
   posts_count: number
+  tests_count: number
   subscribers_count: number
   created_at: string
 }
@@ -94,27 +95,14 @@ export interface Comment {
   created_at: string
 }
 
-export interface Desc {
-  id: number
-  name: string
-  description: string | null
-  author_id: number | null
-  author?: AuthorRef
-  banner?: FileHashRef | null
-  avatar?: FileHashRef | null
-  tests_count: number
-  subscribers_count: number
-  created_at: string
-}
-
 export type TestStatus = 'draft' | 'published' | 'pending'
 
 export interface Test {
   id: number
-  desc_id: number
+  board_id: number
   author_id: number | null
   author?: AuthorRef
-  desc?: { id: number, name: string }
+  board?: { id: number, name: string }
   title: string
   description: string | null
   status: TestStatus
@@ -182,7 +170,7 @@ export interface Question {
 export interface TestComment {
   id: number
   test_id: number
-  desc_id: number
+  board_id: number
   author_id: number | null
   author?: AuthorRef
   parent_id: number | null

@@ -5,13 +5,13 @@ const route = useRoute()
 const api = useApi()
 const toast = useToast()
 
-const descName = route.params.name as string
+const boardName = route.params.name as string
 const testId = Number(route.params.test)
 
 // Independent requests: run them at the same time (the server render waits for the slower one).
 const [{ data: testData }, { data: questionsData }] = await Promise.all([
   useAsyncData(`take-test-${testId}`, () =>
-    api<{ data: Test }>(`/descs/${descName}/tests/${testId}`)
+    api<{ data: Test }>(`/boards/${boardName}/tests/${testId}`)
   ),
   useAsyncData(`take-test-${testId}-questions`, () =>
     api<{ data: Question[] }>(`/tests/${testId}/questions`)
@@ -45,7 +45,7 @@ onMounted(async () => {
     startedAt.value = JSON.parse(savedAttempt).startedAt
   } else {
     try {
-      await api(`/descs/${descName}/tests/${testId}/start`, { method: 'POST', body: {} })
+      await api(`/boards/${boardName}/tests/${testId}/start`, { method: 'POST', body: {} })
     } catch {
       // Continue anyway — the local timer is our source of truth for the UI regardless.
     }
@@ -131,7 +131,7 @@ async function submitTest() {
     for (const q of questions.value) {
       submission[q.id] = answers[q.id] ?? (q.question_type_id === QUESTION_TYPE.MCQ ? [] : '')
     }
-    const res = await api<SubmitTestResponse>(`/descs/${descName}/tests/${testId}/submit`, {
+    const res = await api<SubmitTestResponse>(`/boards/${boardName}/tests/${testId}/submit`, {
       method: 'POST',
       body: { submission }
     })
@@ -153,13 +153,13 @@ async function submitTest() {
 async function quitTest() {
   quitting.value = true
   try {
-    await api(`/descs/${descName}/tests/${testId}/quit`, { method: 'POST', body: {} })
+    await api(`/boards/${boardName}/tests/${testId}/quit`, { method: 'POST', body: {} })
   } catch {
     // best-effort
   } finally {
     localStorage.removeItem(attemptKey)
     localStorage.removeItem(answersKey)
-    await navigateTo(`/descs/${descName}/tests/${testId}`)
+    await navigateTo(`/boards/${boardName}/tests/${testId}`)
   }
 }
 </script>
@@ -406,7 +406,7 @@ async function quitTest() {
         </div>
       </UCard>
 
-      <UButton :to="`/descs/${descName}/tests/${testId}`" variant="subtle" color="neutral">
+      <UButton :to="`/boards/${boardName}/tests/${testId}`" variant="subtle" color="neutral">
         Back to test
       </UButton>
     </div>

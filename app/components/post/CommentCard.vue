@@ -83,7 +83,7 @@ async function saveEdit() {
   updating.value = true
   try {
     const base = ctx.itemType === 'test'
-      ? `/descs/${ctx.community}/tests/${ctx.itemId}/comments`
+      ? `/boards/${ctx.community}/tests/${ctx.itemId}/comments`
       : `/boards/${ctx.community}/posts/${ctx.itemId}/comments`
     await api(`${base}/${props.comment.id}`, { method: 'PUT', body: { body: editText.value.trim() } })
     isEditing.value = false

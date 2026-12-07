@@ -3,7 +3,6 @@
 // the author's member list, 50 per page (?page=), block / unblock per member.
 // The member cards and menu had no dark-mode classes in React; kept as is.
 const props = defineProps<{
-  kind: 'board' | 'desc'
   name: string
 }>()
 
@@ -12,8 +11,7 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-const plural = computed(() => (props.kind === 'board' ? 'boards' : 'descs'))
-const base = computed(() => `/${plural.value}/${props.name}`)
+const base = computed(() => `/boards/${props.name}`)
 
 const page = computed(() => Math.max(1, Number(route.query.page) || 1))
 const limit = computed(() => {
@@ -32,13 +30,12 @@ const [
   { data: membersData, error: membersError, status: membersStatus },
   { data: communityData, error: communityError, status: communityStatus }
 ] = await Promise.all([useAsyncData(
-  () => `community-members-${props.kind}-${props.name}-${page.value}-${limit.value}`,
-  // React's desc version called /desc/{desc}/subscribers, which 404s.
+  () => `community-members-${props.name}-${page.value}-${limit.value}`,
   () => api<{ data: Member[], restricted?: number[] }>(`${base.value}/subscribers`, { query: { page: page.value, limit: limit.value } }),
   { watch: [page, limit] }
 ), useAsyncData(
-  `community-${props.kind}-${props.name}`,
-  () => api<{ data: Board | Desc }>(base.value)
+  `community-${props.name}`,
+  () => api<{ data: Board }>(base.value)
 )])
 
 useSeoMeta({ title: 'Members' })
