@@ -38,6 +38,20 @@ const now = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
 
 onMounted(async () => {
+  const savedAnswers = localStorage.getItem(answersKey)
+  if (savedAnswers) {
+    try {
+      Object.assign(answers, JSON.parse(savedAnswers))
+    } catch {
+      // ignore corrupt local state
+    }
+  }
+  // Save only from here on: a code editor writes its stub into `answers` while
+  // it is set up, and saving that first would overwrite what was stored.
+  watch(answers, () => {
+    localStorage.setItem(answersKey, JSON.stringify(answers))
+  }, { deep: true })
+
   timer = setInterval(() => {
     now.value = Date.now()
   }, 1000)
@@ -54,24 +68,11 @@ onMounted(async () => {
     startedAt.value = Date.now()
     localStorage.setItem(attemptKey, JSON.stringify({ startedAt: startedAt.value }))
   }
-
-  const savedAnswers = localStorage.getItem(answersKey)
-  if (savedAnswers) {
-    try {
-      Object.assign(answers, JSON.parse(savedAnswers))
-    } catch {
-      // ignore corrupt local state
-    }
-  }
 })
 
 onUnmounted(() => {
   if (timer) clearInterval(timer)
 })
-
-watch(answers, () => {
-  if (import.meta.client) localStorage.setItem(answersKey, JSON.stringify(answers))
-}, { deep: true })
 
 const deadline = computed(() => (test.value.duration && startedAt.value) ? startedAt.value + test.value.duration * 1000 : null)
 const remainingMs = computed(() => deadline.value ? Math.max(0, deadline.value - now.value) : null)
