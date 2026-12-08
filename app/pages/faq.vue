@@ -18,11 +18,11 @@ const sections: { title: string, entries: Entry[] }[] = [
       },
       {
         question: 'How do I post something?',
-        answer: 'Log in, open the board you want to post in and use the box at the top of its Posts tab.'
+        answer: 'Log in, open the board you want to post in and use the box at the top of the page.'
       },
       {
         question: 'What shows up on my home page?',
-        answer: 'When you are logged in, posts from the boards you joined. Until you have joined at least three, you see posts from across the site.'
+        answer: 'When you are logged in, posts and tests from the boards you joined. Until you have joined at least three, you see them from across the site.'
       }
     ]
   },
@@ -31,11 +31,11 @@ const sections: { title: string, entries: Entry[] }[] = [
     entries: [
       {
         question: 'Where are the tests?',
-        answer: 'Each board has a Tests tab. The home page also has one. You need to be logged in to take a test, and some tests have a time limit.'
+        answer: 'Tests appear next to posts on the home page and on their board. You need to be logged in to take a test, and some tests have a time limit.'
       },
       {
         question: 'How do I create a test?',
-        answer: 'Open a board, switch to its Tests tab and choose Create Test. A new test starts as a draft: add questions, then publish it.',
+        answer: 'Open a board and choose Create Test. A new test starts as a draft: add questions, then publish it.',
         link: { label: 'Your test drafts', to: '/me/drafts' }
       }
     ]

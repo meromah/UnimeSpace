@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// 1:1 port of BoardPage.jsx: community header, then the board's posts (with the
-// "What is on your mind" box) or its tests (with Create Test) as two tabs kept
-// in ?tab=, the sort menu, and the item cards, one page at a time.
+// Port of BoardPage.jsx: community header, the "What is on your mind" box, the
+// sort menu and Create Test, then the board's posts and tests in one list, one
+// page at a time.
 const props = defineProps<{
   name: string
 }>()
@@ -12,17 +12,6 @@ const auth = useAuthStore()
 
 const base = computed(() => `/boards/${props.name}`)
 
-const TABS = [
-  { id: 'posts', label: 'Posts' },
-  { id: 'tests', label: 'Tests' }
-] as const
-const tab = useQueryChoice<'posts' | 'tests'>('tab', TABS.map(t => t.id), 'posts')
-const isPosts = computed(() => tab.value === 'posts')
-// Links, not buttons, so crawlers can reach the tests of a board.
-function tabLink(id: 'posts' | 'tests') {
-  return { query: { ...route.query, tab: id === 'posts' ? undefined : id, page: undefined } }
-}
-
 // --- feed ---------------------------------------------------------------
 const SORT_OPTIONS = [
   { id: 'latest', label: 'Latest' },
@@ -32,16 +21,16 @@ const SORT_OPTIONS = [
 ] as const
 const sort = useQueryChoice<string>('sort', SORT_OPTIONS.map(o => o.id), 'latest')
 
-// The board (header) and its posts/tests are independent: load them at the same time.
+// The board (header) and its feed are independent: load them at the same time.
 const [
   { data: communityData, error: communityError, refresh: refreshCommunity },
-  { page, limit, items, likedIds, hasMore, pending: feedPending, error: feedError, refresh: refreshFeed, remove }
+  { page, limit, items, isLiked, hasMore, pending: feedPending, error: feedError, refresh: refreshFeed, remove }
 ] = await Promise.all([useAsyncData(
   `community-${props.name}`,
   () => api<{ data: Board, subscribed?: number[] }>(base.value)
-), usePagedFeed<Post | Test>({
-  key: () => `board:${props.name}:${tab.value}:${sort.value}`,
-  fetchPage: (page, limit) => api<{ data: (Post | Test)[], liked?: number[] }>(`${base.value}/${tab.value}`, {
+), usePagedFeed({
+  key: () => `board:${props.name}:${sort.value}`,
+  fetchPage: (page, limit) => api<FeedResponse>(`${base.value}/feed`, {
     query: { [sort.value]: 1, page, limit }
   })
 })])
@@ -64,15 +53,13 @@ onMounted(() => {
   }, { immediate: true })
 })
 
-// The header knows how many posts/tests there are.
+// The header's counts give "of M"; they are only an estimate, so the feed's
+// has_more decides whether there is a next page.
 const totalPages = computed(() => {
-  const count = Number(isPosts.value ? community.value?.posts_count : community.value?.tests_count)
-  return count > 0 ? Math.ceil(count / limit) : null
+  const count = Number(community.value?.posts_count) + Number(community.value?.tests_count)
+  if (!(count > 0)) return null
+  return hasMore.value ? Math.max(Math.ceil(count / limit), page.value + 1) : page.value
 })
-
-function onDeleted(id: number) {
-  remove(id)
-}
 
 async function reloadFeed() {
   // a new post shows up on the first page
@@ -118,83 +105,49 @@ function onPostCreated() {
           @changed="refreshCommunity()"
         />
 
-        <nav
-          class="flex gap-6 mb-6 border-b border-neutral-200 dark:border-neutral-700"
-          aria-label="Board content"
-        >
-          <NuxtLink
-            v-for="t in TABS"
-            :key="t.id"
-            :to="tabLink(t.id)"
-            class="-mb-px pb-2 text-sm font-medium border-b-2 transition-colors"
-            :class="tab === t.id
-              ? 'border-primary-blue text-neutral-900 dark:border-neutral-100 dark:text-neutral-100'
-              : 'border-transparent text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'"
-            :aria-current="tab === t.id ? 'page' : undefined"
+        <!-- Create post box -->
+        <div class="bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-700 mb-6">
+          <div
+            v-if="!showCreatePost"
+            class="flex items-center gap-3 p-4"
           >
-            {{ t.label }}
-          </NuxtLink>
-        </nav>
-
-        <!-- Posts: create post box -->
-        <template v-if="isPosts">
-          <div class="bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-700 mb-6">
             <div
-              v-if="!showCreatePost"
-              class="flex items-center gap-3 p-4"
+              class="rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-white text-xs font-semibold shadow-md hover:shadow-lg transition-shadow cursor-pointer ring-2 ring-white dark:ring-neutral-900 flex-shrink-0"
+              @click="onShowCreatePost"
             >
-              <div
-                class="rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-white text-xs font-semibold shadow-md hover:shadow-lg transition-shadow cursor-pointer ring-2 ring-white dark:ring-neutral-900 flex-shrink-0"
-                @click="onShowCreatePost"
-              >
-                <p class="w-11 h-11 flex items-center justify-center rounded-full">
-                  {{ initials }}
-                </p>
-              </div>
-              <div
-                class="flex-1 px-4 py-2 text-sm text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-800 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors cursor-pointer border border-transparent hover:border-neutral-200 dark:hover:border-neutral-600"
-                @click="onShowCreatePost"
-              >
-                What is on your mind, {{ auth.user?.username || 'User' }}?
-              </div>
-              <button
-                type="button"
-                class="p-2 text-neutral-500 dark:text-neutral-400 hover:text-primary-blue hover:bg-primary-blue/10 dark:hover:bg-primary-blue/20 rounded-lg transition-colors cursor-pointer"
-                aria-label="Attach file"
-                @click="onShowCreatePost"
-              >
-                <UIcon
-                  name="i-lucide-paperclip"
-                  class="block w-5 h-5"
-                />
-              </button>
+              <p class="w-11 h-11 flex items-center justify-center rounded-full">
+                {{ initials }}
+              </p>
             </div>
-            <PostCreatePost
-              v-else-if="auth.isLoggedIn"
-              :board-name="name"
-              @cancel="showCreatePost = false"
-              @created="onPostCreated"
-            />
+            <div
+              class="flex-1 px-4 py-2 text-sm text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-800 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors cursor-pointer border border-transparent hover:border-neutral-200 dark:hover:border-neutral-600"
+              @click="onShowCreatePost"
+            >
+              What is on your mind, {{ auth.user?.username || 'User' }}?
+            </div>
+            <button
+              type="button"
+              class="p-2 text-neutral-500 dark:text-neutral-400 hover:text-primary-blue hover:bg-primary-blue/10 dark:hover:bg-primary-blue/20 rounded-lg transition-colors cursor-pointer"
+              aria-label="Attach file"
+              @click="onShowCreatePost"
+            >
+              <UIcon
+                name="i-lucide-paperclip"
+                class="block w-5 h-5"
+              />
+            </button>
           </div>
+          <PostCreatePost
+            v-else-if="auth.isLoggedIn"
+            :board-name="name"
+            @cancel="showCreatePost = false"
+            @created="onPostCreated"
+          />
+        </div>
 
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
-              Posts
-            </h2>
-            <SortByMenu
-              v-model="sort"
-              :options="SORT_OPTIONS"
-            />
-          </div>
-        </template>
-
-        <!-- Tests: heading, sort and Create Test -->
-        <div
-          v-else
-          class="flex items-center justify-between mb-6"
-        >
+        <div class="flex items-center justify-between mb-6">
           <h2 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
-            Tests
+            Posts and tests
           </h2>
           <div class="flex items-center gap-3">
             <SortByMenu
@@ -236,10 +189,10 @@ function onPostCreated() {
               />
             </div>
             <h3 class="text-lg font-medium text-neutral-900 dark:text-neutral-100 mb-2">
-              {{ isPosts ? 'Nothing yet!' : 'No tests yet' }}
+              Nothing yet!
             </h3>
             <p class="text-neutral-600 dark:text-neutral-300 text-sm text-center max-w-sm">
-              {{ isPosts ? 'Be the first to share something!' : 'Be the first to create a test on this board!' }}
+              Be the first to share something!
             </p>
           </div>
         </div>
@@ -248,15 +201,15 @@ function onPostCreated() {
       <div v-if="items.length">
         <div
           v-for="(item, index) in items"
-          :key="`${tab}-${sort}-${item.id}`"
+          :key="`${item.type}-${sort}-${item.id}`"
           class="px-4 md:px-6"
         >
           <FeedItemCard
             :item="item"
-            :item-type="isPosts ? 'post' : 'test'"
-            :is-liked="likedIds.has(item.id)"
+            :item-type="item.type"
+            :is-liked="isLiked(item)"
             :is-first="index === 0"
-            @deleted="onDeleted"
+            @deleted="remove(item)"
           />
         </div>
       </div>

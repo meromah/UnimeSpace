@@ -18,8 +18,6 @@ const { show: showToast } = useAppToast()
 const isPost = computed(() => props.itemType === 'post')
 const communityPrefix = 'b/'
 const communityHref = computed(() => `/boards/${props.community}`)
-// where "back" leads: the tab of the board page this item is listed on
-const listHref = computed(() => (isPost.value ? communityHref.value : `${communityHref.value}?tab=tests`))
 const itemHref = computed(() => `${communityHref.value}/${isPost.value ? 'posts' : 'tests'}/${props.itemId}`)
 
 type Item = (Post | Test) & {
@@ -110,7 +108,7 @@ function deleteItem() {
 }
 function onItemDeleted() {
   // React stayed on the page and fell into NotFound; go back to the community instead.
-  setTimeout(() => navigateTo(listHref.value, { replace: true }), 500)
+  setTimeout(() => navigateTo(communityHref.value, { replace: true }), 500)
 }
 
 function deleteSelectedComment() {
@@ -161,7 +159,7 @@ provide(COMMENT_THREAD_KEY, {
 
 function goBack() {
   if (window.history.state?.back) router.back()
-  else navigateTo(listHref.value)
+  else navigateTo(communityHref.value)
 }
 </script>
 
@@ -433,7 +431,7 @@ function goBack() {
     <PostDeleteModal
       :open="deleteOpen"
       :confirm="deleteItem"
-      item-type="post"
+      :item-type="itemType"
       @close="deleteOpen = false"
       @success="onItemDeleted"
     />

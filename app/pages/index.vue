@@ -9,11 +9,6 @@ const api = useApi()
 const route = useRoute()
 const router = useRouter()
 
-const TYPE_KEY = 'unime:home:type'
-// Always start from 'posts' on both server and client so SSR output and the
-// initial client render match exactly; the saved preference (if any) is
-// applied client-side after mount, past the point hydration cares about.
-const type = ref<'posts' | 'tests'>('posts')
 // Same options as the React app's SORT_BY (sent as `latest=1`, `oldest=1`, …).
 const SORT_OPTIONS = [
   { id: 'latest', label: 'Latest' },
@@ -30,26 +25,15 @@ function selectSort(id: SortId) {
   sort.value = id
   showSortDropdown.value = false
 }
-onMounted(() => {
-  const saved = localStorage.getItem(TYPE_KEY)
-  if (saved === 'posts' || saved === 'tests') type.value = saved
-})
-
-watch(type, (value, old) => {
-  if (import.meta.client) localStorage.setItem(TYPE_KEY, value)
-  // a page number of the other tab means nothing here
-  if (old && route.query.page) router.replace({ query: { ...route.query, page: undefined } })
-})
-
-// One-shot: makes the next request rebuild the user's cached post feed.
+// One-shot: makes the next request rebuild the user's cached feed.
 let rebuildFeed = false
 
-const { page, items, likedIds, hasMore, pending, refresh, remove } = await usePagedFeed<Post | Test>({
-  key: () => `home:${type.value}:${sort.value}:${auth.isLoggedIn}`,
+const { page, items, isLiked, hasMore, pending, error, refresh, remove } = await usePagedFeed({
+  key: () => `home:${sort.value}:${auth.isLoggedIn}`,
   fetchPage: (page, limit) => {
     const rebuild = rebuildFeed
     rebuildFeed = false
-    return api<{ data: (Post | Test)[], liked: number[] }>(auth.isLoggedIn ? `/feeds/${type.value}` : `/${type.value}`, {
+    return api<FeedResponse>(auth.isLoggedIn ? '/feeds/all' : '/feed', {
       // `refresh` must be 1: the API rejects "true"
       query: { [sort.value]: 1, page, limit, refresh: rebuild ? 1 : undefined }
     })
@@ -71,15 +55,6 @@ const { data: announcements, status: announcementsStatus } = useAsyncData('aside
 // CreateCTASection: React sent these to /profile and /create/post.
 const profileHref = computed(() => (auth.isLoggedIn ? `/users/${auth.user?.username}` : '/login'))
 const createPostHref = computed(() => (auth.isLoggedIn ? '/boards' : '/login'))
-
-function onDeleted(id: number) {
-  remove(id)
-}
-
-const feedTabs = [
-  { id: 'posts', label: 'Posts' },
-  { id: 'tests', label: 'Tests' }
-] as const
 </script>
 
 <!-- 1:1 port of Feeds.jsx (+ HomeSortBy, CreateCTASection, FeedsSkeleton) from the React app -->
@@ -90,15 +65,6 @@ const feedTabs = [
       v-if="isFirstLoading"
       class="relative grid gap-4 md:gap-6"
     >
-      <div class="sticky top-0 left-0 right-0 grid grid-cols-2 bg-transparent py-0.5 backdrop-blur-sm border-b border-b-neutral-200 dark:border-b-neutral-700 z-50 animate-pulse">
-        <div
-          v-for="i in 2"
-          :key="i"
-          class="flex items-center justify-center py-5"
-        >
-          <div class="h-5 w-24 bg-neutral-200 dark:bg-neutral-700 rounded" />
-        </div>
-      </div>
       <div class="flex items-center justify-between animate-pulse px-4 md:px-6">
         <div class="h-5 w-32 bg-neutral-200 dark:bg-neutral-700 rounded" />
         <div class="flex items-center gap-2 px-4 py-2 border border-neutral-200 dark:border-neutral-700 rounded-lg">
@@ -138,29 +104,11 @@ const feedTabs = [
       :class="items.length ? 'flex flex-col gap-4' : ''"
     >
       <!-- HomeSortBy -->
-      <div class="flex items-center justify-between px-4 md:px-6 pt-3 pb-3.5 mb-4 md:mb-6 border-b border-neutral-200 dark:border-neutral-700">
-        <div class="flex gap-8">
-          <button
-            v-for="tab in feedTabs"
-            :key="tab.id"
-            type="button"
-            class="pb-3 text-sm font-medium transition-all duration-200 relative cursor-pointer"
-            :class="type === tab.id
-              ? 'text-neutral-900 dark:text-neutral-100'
-              : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300'"
-            @click="type = tab.id"
-          >
-            {{ tab.label }}
-            <div
-              class="absolute bottom-0 left-0 right-0 h-0.5 bg-neutral-900 dark:bg-neutral-100 transition-all duration-200"
-              :class="type === tab.id ? 'opacity-100 scale-x-100' : 'opacity-0 scale-x-0'"
-            />
-          </button>
-        </div>
+      <div class="flex items-center justify-end px-4 md:px-6 pt-3 pb-3.5 mb-4 md:mb-6 border-b border-neutral-200 dark:border-neutral-700">
         <div class="flex items-center gap-2">
-          <!-- Only the logged-in post feed is cached per user -->
+          <!-- Only the logged-in feed is cached per user -->
           <button
-            v-if="auth.isLoggedIn && type === 'posts'"
+            v-if="auth.isLoggedIn"
             type="button"
             class="p-2 text-neutral-500 dark:text-neutral-400 hover:text-primary-blue dark:hover:text-neutral-100 rounded-lg transition-colors cursor-pointer disabled:cursor-default"
             aria-label="Refresh feed"
@@ -272,17 +220,22 @@ const feedTabs = [
       </div>
 
       <!-- Cards -->
-      <div v-if="items.length">
+      <AppErrorDisplay
+        v-if="error"
+        :error="error"
+      />
+
+      <div v-else-if="items.length">
         <div
           v-for="item in items"
-          :key="`${type}-${item.id}`"
+          :key="`${item.type}-${item.id}`"
           class="px-4 md:px-6"
         >
           <FeedItemCard
             :item="item"
-            :item-type="type === 'posts' ? 'post' : 'test'"
-            :is-liked="likedIds.has(item.id)"
-            @deleted="onDeleted"
+            :item-type="item.type"
+            :is-liked="isLiked(item)"
+            @deleted="remove(item)"
           />
         </div>
 
@@ -309,7 +262,7 @@ const feedTabs = [
           />
         </div>
         <h3 class="text-lg font-medium text-neutral-900 dark:text-neutral-100 mb-2">
-          No posts yet. Be a first one to post
+          Nothing here yet
         </h3>
         <p class="text-neutral-600 dark:text-neutral-300 text-sm text-center max-w-sm">
           Be the first to post something!

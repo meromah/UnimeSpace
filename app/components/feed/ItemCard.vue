@@ -342,7 +342,7 @@ const durationMinutes = computed(() => (test.value.duration ? Math.round(test.va
     <PostDeleteModal
       :open="deleteOpen"
       :confirm="deleteItem"
-      item-type="post"
+      :item-type="itemType"
       @close="deleteOpen = false"
       @success="emit('deleted', data.id)"
     />
