@@ -9,7 +9,7 @@ const { data, error } = await useAsyncData(`user-${username}`, () =>
 )
 
 if (error.value) {
-  throw createError({ statusCode: 404, statusMessage: 'User not found', fatal: true })
+  throw pageLoadError(error.value, 'User not found')
 }
 
 const user = computed(() => data.value?.user)
