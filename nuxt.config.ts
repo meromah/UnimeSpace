@@ -34,6 +34,7 @@ export default defineNuxtConfig({
     // just not cached across different users/sessions.
     '/announcements': { swr: 60 },
     '/terms': { swr: 3600 },
+    '/about': { swr: 3600 },
     // Descs were merged into boards (UnimeSpace#9): keep old links working.
     // Three were merged into a board with a different name.
     '/descs/Database_Mod_A/**': { redirect: { to: '/boards/Database_A/**', statusCode: 301 } },
