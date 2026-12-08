@@ -23,8 +23,8 @@ const createActions = [
   { label: 'Drafts', to: '/me/drafts', icon: 'i-lucide-layers' }
 ]
 
-// /explore, /playground, /about and /system have no page in this app
-// yet; the links are kept so the sidebar matches the React app 1:1.
+// Some of these links have no page in this app yet; they are kept so the
+// sidebar matches the React app 1:1.
 const exploreLinks = [
   { label: 'Explore', to: '/explore', icon: 'i-lucide-search' },
   { label: 'All Boards', to: '/boards', icon: 'i-lucide-grid-3x3' }
