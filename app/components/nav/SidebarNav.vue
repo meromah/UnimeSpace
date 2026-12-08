@@ -18,7 +18,7 @@ const expanded = reactive<Record<string, boolean>>({})
 const userMenuRef = useTemplateRef('userMenuRef')
 
 const createActions = [
-  { label: 'Community', to: '/boards/create', icon: 'i-lucide-grid-3x3' },
+  { label: 'Board', to: '/boards/create', icon: 'i-lucide-grid-3x3' },
   { label: 'Post', to: '/boards', icon: 'i-lucide-file-text' },
   { label: 'Drafts', to: '/me/drafts', icon: 'i-lucide-layers' }
 ]
@@ -195,9 +195,9 @@ async function handleLogout() {
 
             <div class="h-px bg-neutral-200 dark:bg-neutral-700 my-2" />
 
-            <!-- Joined communities -->
+            <!-- Joined boards -->
             <p class="text-sm font-medium text-neutral-700 dark:text-neutral-200">
-              Joined Communities
+              Joined Boards
             </p>
             <NavExpandableSection
               id="boards"

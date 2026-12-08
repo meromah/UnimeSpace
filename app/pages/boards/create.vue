@@ -5,7 +5,7 @@ import type { FormSubmitEvent } from '@nuxt/ui'
 definePageMeta({ middleware: 'auth' })
 useSeoMeta({
   title: 'Create a board',
-  description: 'Start a community around a topic, with posts and tests.'
+  description: 'Start a board around a topic, with posts and tests.'
 })
 
 const boards = useBoards()
@@ -59,7 +59,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           Create a board
         </h1>
         <p class="text-sm text-muted">
-          A board is a community around a topic, where members share posts and take tests.
+          A board collects posts and tests on one topic, for its members to share and take.
         </p>
       </template>
 

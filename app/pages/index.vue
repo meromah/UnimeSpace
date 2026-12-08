@@ -1,7 +1,7 @@
 <script setup lang="ts">
 useSeoMeta({
   title: 'Home',
-  description: 'A community for blogs and boards, and a coding-test platform to sharpen your skills.'
+  description: 'Boards for sharing posts, and a coding-test platform to sharpen your skills.'
 })
 
 const auth = useAuthStore()

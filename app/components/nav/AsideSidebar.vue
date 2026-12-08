@@ -142,7 +142,7 @@ const footerLinks = [
       class="bg-white dark:bg-neutral-900 rounded-lg shadow-sm border border-neutral-200 dark:border-neutral-700 p-4"
     >
       <h2 class="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-3">
-        Recommended Communities
+        Recommended Boards
       </h2>
       <div class="space-y-3">
         <div

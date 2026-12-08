@@ -9,8 +9,8 @@ const route = useRoute()
 const router = useRouter()
 
 const SORT_OPTIONS = computed(() => [
-  { id: 'all', label: 'All', requiresAuth: false, emptyTitle: 'Nothing yet here!', emptyMessage: 'Be the first to Create Community!' },
-  { id: 'my', label: 'My boards', requiresAuth: true, emptyTitle: 'No boards you created yet!', emptyMessage: 'Create boards using Create Community!' },
+  { id: 'all', label: 'All', requiresAuth: false, emptyTitle: 'Nothing yet here!', emptyMessage: 'Be the first to create a board!' },
+  { id: 'my', label: 'My boards', requiresAuth: true, emptyTitle: 'No boards you created yet!', emptyMessage: 'Boards you create show up here.' },
   { id: 'subscribed', label: 'Subscribed', requiresAuth: true, emptyTitle: 'No subscribed board yet!', emptyMessage: 'Subscribe to boards, then you can see them in here.' }
 ])
 
@@ -136,7 +136,7 @@ useSeoMeta({ title: 'Explore Boards' })
         Explore Boards
       </h1>
       <p class="text-neutral-500 dark:text-neutral-400 text-sm">
-        {{ rows.length }} communities
+        {{ rows.length }} {{ rows.length === 1 ? 'board' : 'boards' }}
       </p>
     </div>
 
