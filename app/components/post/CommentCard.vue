@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // 1:1 port of CommentCard.jsx: avatar + thread line, body or inline editor,
 // like / reply, reply box, and the collapsible direct replies.
-const props = defineProps<{ comment: ThreadComment }>()
+const NuxtLink = resolveComponent('NuxtLink')
+
+const props = defineProps<{ comment: ThreadComment, repliesOpen?: boolean }>()
 
 const api = useApi()
 const auth = useAuthStore()
@@ -9,7 +11,11 @@ const ctx = useCommentThread()
 const { show: showToast } = useAppToast()
 
 const replyText = ref('')
-const repliesShown = ref(false)
+const repliesShown = ref(props.repliesOpen)
+// the card is reused when moving between the list and a single thread
+watch(() => props.repliesOpen, (v) => {
+  repliesShown.value = v
+})
 const isEditing = ref(false)
 const editText = ref(props.comment.body)
 const updating = ref(false)
@@ -142,10 +148,18 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
               >
                 u/{{ username }}
               </NuxtLink>
-              <RelativeTime
-                :date="comment.created_at"
-                class="flex items-center text-[12px] text-neutral-600 dark:text-neutral-400"
-              />
+              <!-- Link to this thread. Posts only: the API cannot serve a single
+                   test comment yet (UnimeSpaceApi#29). -->
+              <component
+                :is="ctx.itemType === 'post' ? NuxtLink : 'span'"
+                v-bind="ctx.itemType === 'post' ? { to: { query: { comment: comment.id } }, title: 'Link to this comment' } : {}"
+                class="hover:underline"
+              >
+                <RelativeTime
+                  :date="comment.created_at"
+                  class="flex items-center text-[12px] text-neutral-600 dark:text-neutral-400"
+                />
+              </component>
             </div>
             <PostCommentMenu
               :comment="comment"

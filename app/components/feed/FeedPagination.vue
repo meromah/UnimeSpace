@@ -5,13 +5,15 @@ const props = defineProps<{
   page: number
   hasMore: boolean
   totalPages?: number | null
+  /** URL query key holding the page number (comments use `cpage`). */
+  queryKey?: string
 }>()
 
 const route = useRoute()
 
 const hasNext = computed(() => (props.totalPages ? props.page < props.totalPages : props.hasMore))
 function to(page: number) {
-  return { query: { ...route.query, page: page > 1 ? String(page) : undefined } }
+  return { query: { ...route.query, [props.queryKey ?? 'page']: page > 1 ? String(page) : undefined } }
 }
 const buttonClass = 'px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-200 bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-md hover:bg-neutral-50 dark:hover:bg-neutral-800'
 const disabledClass = 'px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-200 bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-md opacity-40 cursor-not-allowed'
