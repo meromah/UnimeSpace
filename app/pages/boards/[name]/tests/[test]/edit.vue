@@ -87,7 +87,7 @@ async function setToDraft() {
 
 // Questions
 const newQuestionBody = ref('')
-const newQuestionType = ref<number>(QUESTION_TYPE.MCQ)
+const newQuestionType = ref<typeof QUESTION_TYPE[keyof typeof QUESTION_TYPE]>(QUESTION_TYPE.MCQ)
 const newQuestionPoint = ref(1)
 const addingQuestion = ref(false)
 const expandedId = ref<number | null>(null)

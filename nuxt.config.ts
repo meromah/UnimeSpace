@@ -52,9 +52,5 @@ export default defineNuxtConfig({
         braceStyle: '1tbs'
       }
     }
-  },
-
-  monacoEditor: {
-    optimizeMonacoDeps: true
   }
 })

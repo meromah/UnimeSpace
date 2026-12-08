@@ -34,7 +34,7 @@ const avatarUrl = computed(() => fileUrl(user.value?.avatar?.file_hash, config.p
     <UContainer class="-mt-12">
       <div class="flex flex-col sm:flex-row sm:items-end gap-4">
         <UAvatar
-          :src="avatarUrl"
+          :src="avatarUrl ?? undefined"
           :alt="user.name"
           size="3xl"
           class="ring-4 ring-default bg-default"
