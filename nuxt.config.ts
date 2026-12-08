@@ -20,7 +20,10 @@ export default defineNuxtConfig({
     public: {
       // Laravel API base URL. Routes are auto-prefixed with /api by Laravel 12.
       apiBase: process.env.NUXT_PUBLIC_API_BASE,
-      appName: 'Unime Space'
+      appName: 'Unime Space',
+      // Public address of this site, for absolute links (sitemap.xml).
+      // Override with NUXT_PUBLIC_SITE_URL.
+      siteUrl: 'https://unimespace.com'
     }
   },
 
