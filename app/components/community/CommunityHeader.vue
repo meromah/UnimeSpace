@@ -95,6 +95,7 @@ function onDeleted() {
         </h1>
 
         <div
+          v-if="!isOwner"
           class="flex w-full items-center justify-center rounded-lg border overflow-hidden"
           :class="[
             isSubscribed ? 'border-red-500 dark:border-neutral-100' : 'border-primary-blue dark:border-neutral-100',
