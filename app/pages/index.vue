@@ -44,7 +44,7 @@ watch(type, (value, old) => {
 // One-shot: makes the next request rebuild the user's cached post feed.
 let rebuildFeed = false
 
-const { page, items, likedIds, hasMore, pending, refresh, remove } = await usePagedFeed<Post | Test>({
+const { page, items, likedIds, hasMore, pending, error, refresh, remove } = await usePagedFeed<Post | Test>({
   key: () => `home:${type.value}:${sort.value}:${auth.isLoggedIn}`,
   fetchPage: (page, limit) => {
     const rebuild = rebuildFeed
@@ -271,8 +271,14 @@ const feedTabs = [
         </div>
       </div>
 
+      <!-- A failed request must not look like an empty feed -->
+      <AppErrorDisplay
+        v-if="error"
+        :error="error"
+      />
+
       <!-- Cards -->
-      <div v-if="items.length">
+      <div v-else-if="items.length">
         <div
           v-for="item in items"
           :key="`${type}-${item.id}`"
