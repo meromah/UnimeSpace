@@ -261,6 +261,11 @@ const feedTabs = [
         />
       </div>
 
+      <FeedPastEnd
+        v-else-if="page > 1"
+        :page="page"
+      />
+
       <!-- Empty state -->
       <div
         v-else

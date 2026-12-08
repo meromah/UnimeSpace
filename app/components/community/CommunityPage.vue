@@ -221,8 +221,12 @@ function onPostCreated() {
         <div
           class="bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-700"
         >
+          <FeedPastEnd
+            v-if="!items.length && !feedPending && page > 1"
+            :page="page"
+          />
           <div
-            v-if="!items.length && !feedPending"
+            v-else-if="!items.length && !feedPending"
             class="flex flex-col items-center justify-center py-16 px-4"
           >
             <div class="bg-neutral-100 dark:bg-neutral-800 rounded-full p-6 mb-4">
@@ -258,6 +262,7 @@ function onPostCreated() {
       </div>
 
       <FeedPagination
+        v-if="items.length || feedPending"
         :page="page"
         :has-more="hasMore"
         :total-pages="totalPages"
