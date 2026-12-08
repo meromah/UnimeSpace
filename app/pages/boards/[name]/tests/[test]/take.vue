@@ -100,7 +100,10 @@ function toggleOption(question: Question, optionId: number) {
 function answeredCount() {
   return questions.value.filter((q) => {
     const a = answers[q.id]
-    return q.question_type_id === QUESTION_TYPE.MCQ ? Array.isArray(a) && a.length > 0 : !!a
+    if (q.question_type_id === QUESTION_TYPE.MCQ) return Array.isArray(a) && a.length > 0
+    // the editor fills in the stub by itself: that is not an answer
+    const code = typeof a === 'string' ? a.trim() : ''
+    return !!code && code !== codeStub(q).trim()
   }).length
 }
 
@@ -131,7 +134,10 @@ async function submitTest() {
   try {
     const submission: Record<number, number[] | string> = {}
     for (const q of questions.value) {
-      submission[q.id] = answers[q.id] ?? (q.question_type_id === QUESTION_TYPE.MCQ ? [] : '')
+      const answer = answers[q.id]
+      if (q.question_type_id === QUESTION_TYPE.MCQ) submission[q.id] = answer ?? []
+      // the API fails the whole submission on blank code (UnimeSpaceApi#61)
+      else submission[q.id] = typeof answer === 'string' && answer.trim() ? answer : codeStub(q)
     }
     const res = await api<SubmitTestResponse>(`/boards/${boardName}/tests/${testId}/submit`, {
       method: 'POST',

@@ -16,15 +16,8 @@ const code = computed({
   set: (value: string) => emit('update:modelValue', value)
 })
 
-function stubCode() {
-  const name = props.question.signature?.signature ?? 'solve'
-  const argCount = props.question.signature?.arg_nums ?? 1
-  const args = Array.from({ length: argCount }, (_, i) => `arg${i + 1}`).join(', ')
-  return `def ${name}(${args}):\n    pass\n`
-}
-
 if (!code.value) {
-  code.value = stubCode()
+  code.value = codeStub(props.question)
 }
 
 async function runAgainstTestcases() {
@@ -85,7 +78,7 @@ async function runAgainstTestcases() {
         variant="ghost"
         color="neutral"
         size="sm"
-        @click="code = stubCode()"
+        @click="code = codeStub(question)"
       >
         Reset to stub
       </UButton>
