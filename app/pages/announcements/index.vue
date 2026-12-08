@@ -4,7 +4,7 @@ useSeoMeta({ title: 'Announcements', description: 'Official announcements from t
 const api = useApi()
 const page = ref(1)
 
-const { data, status } = await useAsyncData(
+const { data, status, error } = await useAsyncData(
   () => `announcements-${page.value}`,
   () => api<{ data: LaravelPaginator<Announcement> | Announcement[] }>('/announcements', { query: { page: page.value, limit: 10 } }),
   { watch: [page] }
@@ -33,6 +33,12 @@ const announcements = computed<Announcement[]>(() => {
         class="h-24 w-full"
       />
     </div>
+
+    <AppErrorDisplay
+      v-else-if="error"
+      :error="error"
+      title="Could not load the announcements"
+    />
 
     <div
       v-else-if="announcements.length"

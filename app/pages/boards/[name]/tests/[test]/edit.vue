@@ -10,7 +10,7 @@ const boardName = route.params.name as string
 const testId = Number(route.params.test)
 
 // Independent requests: run them at the same time (the server render waits for the slower one).
-const [{ data: testData, refresh: refreshTest }, { data: questionsData, refresh: refreshQuestions }] = await Promise.all([
+const [{ data: testData, refresh: refreshTest }, { data: questionsData, error: questionsError, refresh: refreshQuestions }] = await Promise.all([
   useAsyncData(`test-edit-${testId}`, () =>
     api<{ data: Test }>(`/boards/${boardName}/tests/${testId}`)
   ),
@@ -214,6 +214,7 @@ function questionTypeLabel(id: number) {
       <div class="flex items-center gap-2">
         <UButton
           :loading="publishAction === 'publishing'"
+          :disabled="!!questionsError"
           @click="showPublishConfirm = true"
         >
           Publish test
@@ -258,10 +259,20 @@ function questionTypeLabel(id: number) {
 
     <UCard>
       <template #header>
-        Questions ({{ questionsData?.data?.length ?? 0 }})
+        Questions<template v-if="!questionsError">
+          ({{ questionsData?.data?.length ?? 0 }})
+        </template>
       </template>
 
-      <div class="space-y-3">
+      <AppErrorDisplay
+        v-if="questionsError"
+        :error="questionsError"
+        title="Could not load the questions"
+      />
+      <div
+        v-else
+        class="space-y-3"
+      >
         <UCard
           v-for="question in questionsData?.data"
           :key="question.id"
