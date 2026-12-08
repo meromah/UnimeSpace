@@ -94,8 +94,8 @@ export function useBoards() {
     return api(`/boards/${name}/subscribe`, { method: 'DELETE' })
   }
 
-  function mySubscriptions() {
-    return api<{ data: Board[] }>('/me/board-subscriptions')
+  function mySubscriptions(params: { limit?: number, page?: number } = {}) {
+    return api<{ data: Board[] }>('/me/board-subscriptions', { query: params })
   }
 
   return {

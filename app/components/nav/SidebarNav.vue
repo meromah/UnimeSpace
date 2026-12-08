@@ -19,8 +19,10 @@ const userMenuRef = useTemplateRef('userMenuRef')
 
 const createActions = [
   { label: 'Board', to: '/boards/create', icon: 'i-lucide-grid-3x3' },
-  { label: 'Post', to: '/boards', icon: 'i-lucide-file-text' },
-  { label: 'Drafts', to: '/me/drafts', icon: 'i-lucide-layers' }
+  // a post or test needs a board: these two ask for it first
+  { label: 'Post in a board…', to: '/create/post', icon: 'i-lucide-file-text' },
+  { label: 'Test in a board…', to: '/create/test', icon: 'i-lucide-list-checks' },
+  { label: 'Test drafts', to: '/me/drafts', icon: 'i-lucide-layers' }
 ]
 
 // /explore, /playground, /about and /system have no page in this app
