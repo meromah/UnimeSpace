@@ -213,6 +213,18 @@ const ctaClass = 'btn-cta bg-primary-yellow text-neutral-900 font-semibold hover
             >{{ errors.otp }}</span>
           </div>
 
+          <!-- Tells password managers which account the new password belongs to -->
+          <input
+            :value="email"
+            type="email"
+            name="email"
+            autocomplete="username"
+            class="sr-only"
+            tabindex="-1"
+            aria-hidden="true"
+            readonly
+          >
+
           <label class="flex flex-col gap-2">
             <span class="font-medium text-neutral-800 dark:text-neutral-200">Password</span>
             <input
