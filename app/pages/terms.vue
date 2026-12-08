@@ -4,7 +4,7 @@ import DOMPurify from 'dompurify'
 useSeoMeta({ title: 'Terms & Conditions' })
 
 const api = useApi()
-const { data: rawHtml } = await useAsyncData('terms', () => api<string>('/terms', { parseResponse: (txt) => txt }))
+const { data: rawHtml } = await useAsyncData('terms', () => api<string>('/terms', { parseResponse: txt => txt }))
 
 const safeHtml = computed(() => (import.meta.client ? DOMPurify.sanitize(rawHtml.value ?? '') : rawHtml.value ?? ''))
 </script>

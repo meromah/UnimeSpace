@@ -8,11 +8,11 @@ export default defineNuxtConfig({
     'nuxt-monaco-editor'
   ],
 
+  ssr: true,
+
   devtools: {
     enabled: true
   },
-
-  ssr: true,
 
   css: ['~/assets/css/main.css'],
 

@@ -85,16 +85,6 @@ async function setToDraft() {
   }
 }
 
-async function deleteTest() {
-  try {
-    await api(`/boards/${boardName}/tests/${testId}`, { method: 'DELETE' })
-    toast.add({ title: 'Test deleted', color: 'success' })
-    await navigateTo(`/boards/${boardName}?tab=tests`)
-  } catch (error) {
-    toast.add({ title: 'Could not delete test', description: apiErrorMessage(error), color: 'error' })
-  }
-}
-
 // Questions
 const newQuestionBody = ref('')
 const newQuestionType = ref<number>(QUESTION_TYPE.MCQ)
@@ -239,7 +229,10 @@ function questionTypeLabel(id: number) {
       </div>
     </UCard>
 
-    <UModal v-model:open="showPublishConfirm" title="Publish this test?">
+    <UModal
+      v-model:open="showPublishConfirm"
+      title="Publish this test?"
+    >
       <template #body>
         <p class="text-sm text-muted">
           Publishing notifies everyone subscribed to <strong>{{ boardName }}</strong> and makes the test publicly
@@ -247,10 +240,17 @@ function questionTypeLabel(id: number) {
         </p>
       </template>
       <template #footer>
-        <UButton variant="ghost" color="neutral" @click="showPublishConfirm = false">
+        <UButton
+          variant="ghost"
+          color="neutral"
+          @click="showPublishConfirm = false"
+        >
           Cancel
         </UButton>
-        <UButton :loading="publishAction === 'publishing'" @click="confirmPublish">
+        <UButton
+          :loading="publishAction === 'publishing'"
+          @click="confirmPublish"
+        >
           Yes, publish
         </UButton>
       </template>
@@ -269,7 +269,10 @@ function questionTypeLabel(id: number) {
         >
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-2">
-              <UBadge :color="question.question_type_id === QUESTION_TYPE.CODE ? 'primary' : 'neutral'" variant="subtle">
+              <UBadge
+                :color="question.question_type_id === QUESTION_TYPE.CODE ? 'primary' : 'neutral'"
+                variant="subtle"
+              >
                 {{ questionTypeLabel(question.question_type_id) }}
               </UBadge>
               <span class="text-xs text-muted">{{ question.point }} pt</span>
@@ -299,7 +302,10 @@ function questionTypeLabel(id: number) {
             @change="(e: Event) => updateQuestionBody(question, (e.target as HTMLTextAreaElement).value)"
           />
 
-          <div v-if="expandedId === question.id" class="pt-2 border-t border-default">
+          <div
+            v-if="expandedId === question.id"
+            class="pt-2 border-t border-default"
+          >
             <TestMcqOptionsEditor
               v-if="question.question_type_id === QUESTION_TYPE.MCQ"
               :test-id="testId"
@@ -340,7 +346,10 @@ function questionTypeLabel(id: number) {
               :max="1000"
               class="w-28"
             />
-            <UButton :loading="addingQuestion" @click="addQuestion">
+            <UButton
+              :loading="addingQuestion"
+              @click="addQuestion"
+            >
               Add question
             </UButton>
           </div>

@@ -12,7 +12,7 @@ useHead({
 })
 
 useSeoMeta({
-  titleTemplate: (title) => title ? `${title} · Unime Space` : 'Unime Space',
+  titleTemplate: title => title ? `${title} · Unime Space` : 'Unime Space',
   ogSiteName: 'Unime Space',
   twitterCard: 'summary_large_image'
 })
