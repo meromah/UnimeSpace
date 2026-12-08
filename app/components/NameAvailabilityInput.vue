@@ -114,6 +114,7 @@ const showPreview = computed(() => !!props.urlPrefix && !!model.value && !errorM
       :value="model"
       :placeholder="placeholder"
       required
+      autocomplete="off"
       class="w-full px-3 py-2 mt-2 text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 bg-neutral-50 dark:bg-neutral-800 rounded-lg focus:outline-none transition"
       :class="errorMessage
         ? 'border border-red-500 dark:border-red-600 focus:border-red-500 dark:focus:border-red-500 focus:ring-4 focus:ring-red-100 dark:focus:ring-0'

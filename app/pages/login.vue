@@ -69,7 +69,7 @@ const inputClass = 'px-2 pt-1 pb-1.5 text-sm text-neutral-900 dark:text-neutral-
             v-model="email"
             type="email"
             placeholder="you@example.com"
-            autocomplete="email"
+            autocomplete="username"
             :class="inputClass"
             required
           >

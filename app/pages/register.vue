@@ -308,12 +308,16 @@ const backClass = 'px-4 py-2.5 rounded-lg border border-gray-300 dark:border-neu
             >{{ errors.username }}</span>
           </div>
 
-          <!-- Prevents auto complete -->
+          <!-- Password managers save this as the account name, not the username above -->
           <input
-            type="text"
-            name="fake-user"
+            :value="email"
+            type="email"
+            name="email"
             autocomplete="username"
-            style="display: none"
+            class="sr-only"
+            tabindex="-1"
+            aria-hidden="true"
+            readonly
           >
 
           <label class="flex flex-col gap-2">
