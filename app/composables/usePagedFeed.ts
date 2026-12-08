@@ -1,12 +1,21 @@
+/** A post or a test in a mixed feed. Their ids can collide: use both fields. */
+export type FeedItem = (Post | Test) & { type: 'post' | 'test' }
+
+export interface FeedResponse {
+  data: FeedItem[]
+  liked?: { posts?: number[], tests?: number[] }
+  has_more?: boolean
+}
+
 /**
- * Paged feed (home feed, board posts and tests): one page at a time, the
+ * Paged feed of posts and tests (home, board pages): one page at a time, the
  * page number in the URL (`?page=N`), rendered on the server. Back/forward and
  * shared links show the same page, and crawlers can follow the page links.
  */
-export async function usePagedFeed<T extends { id: number }>(options: {
+export async function usePagedFeed(options: {
   /** Identity of the list apart from the page, e.g. `board:HotTake:latest`. */
   key: () => string
-  fetchPage: (page: number, limit: number) => Promise<{ data: T[], liked?: number[] }>
+  fetchPage: (page: number, limit: number) => Promise<FeedResponse>
   limit?: number
 }) {
   const limit = options.limit ?? 20
@@ -19,20 +28,21 @@ export async function usePagedFeed<T extends { id: number }>(options: {
   )
 
   const items = computed(() => data.value?.data ?? [])
-  const likedIds = computed(() => new Set(data.value?.liked ?? []))
-  // The API sends no total: a full page means there may be another one.
-  const hasMore = computed(() => (data.value?.data.length ?? 0) >= limit)
+  const likedPosts = computed(() => new Set(data.value?.liked?.posts ?? []))
+  const likedTests = computed(() => new Set(data.value?.liked?.tests ?? []))
+  const isLiked = (item: FeedItem) => (item.type === 'post' ? likedPosts : likedTests).value.has(item.id)
+  const hasMore = computed(() => !!data.value?.has_more)
   const pending = computed(() => status.value === 'pending')
 
-  function remove(id: number) {
-    if (data.value) data.value = { ...data.value, data: data.value.data.filter(i => i.id !== id) }
+  function remove(item: FeedItem) {
+    if (data.value) data.value = { ...data.value, data: data.value.data.filter(i => i.type !== item.type || i.id !== item.id) }
   }
 
   if (import.meta.client) {
     watch(page, () => window.scrollTo({ top: 0 }))
   }
 
-  return { page, limit, items, likedIds, hasMore, pending, error, refresh, remove }
+  return { page, limit, items, isLiked, hasMore, pending, error, refresh, remove }
 }
 
 /**
