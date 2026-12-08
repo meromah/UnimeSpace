@@ -41,12 +41,27 @@ watch(type, (value, old) => {
   if (old && route.query.page) router.replace({ query: { ...route.query, page: undefined } })
 })
 
-const { page, items, likedIds, hasMore, pending, remove } = await usePagedFeed<Post | Test>({
+// One-shot: makes the next request rebuild the user's cached post feed.
+let rebuildFeed = false
+
+const { page, items, likedIds, hasMore, pending, refresh, remove } = await usePagedFeed<Post | Test>({
   key: () => `home:${type.value}:${sort.value}:${auth.isLoggedIn}`,
-  fetchPage: (page, limit) => api<{ data: (Post | Test)[], liked: number[] }>(auth.isLoggedIn ? `/feeds/${type.value}` : `/${type.value}`, {
-    query: { [sort.value]: 1, page, limit }
-  })
+  fetchPage: (page, limit) => {
+    const rebuild = rebuildFeed
+    rebuildFeed = false
+    return api<{ data: (Post | Test)[], liked: number[] }>(auth.isLoggedIn ? `/feeds/${type.value}` : `/${type.value}`, {
+      // `refresh` must be 1: the API rejects "true"
+      query: { [sort.value]: 1, page, limit, refresh: rebuild ? 1 : undefined }
+    })
+  }
 })
+
+async function refreshFeed() {
+  rebuildFeed = true
+  // Leaving a later page fetches page 1 by itself.
+  if (page.value > 1) await router.push({ query: { ...route.query, page: undefined } })
+  else await refresh()
+}
 const isFirstLoading = computed(() => pending.value && !items.value.length)
 
 const { data: announcements, status: announcementsStatus } = useAsyncData('aside-announcements', () =>
@@ -142,7 +157,23 @@ const feedTabs = [
             />
           </button>
         </div>
-        <div class="relative">
+        <div class="flex items-center gap-2">
+          <!-- Only the logged-in post feed is cached per user -->
+          <button
+            v-if="auth.isLoggedIn && type === 'posts'"
+            type="button"
+            class="p-2 text-neutral-500 dark:text-neutral-400 hover:text-primary-blue dark:hover:text-neutral-100 rounded-lg transition-colors cursor-pointer disabled:cursor-default"
+            aria-label="Refresh feed"
+            title="Refresh feed"
+            :disabled="pending"
+            @click="refreshFeed"
+          >
+            <UIcon
+              name="i-lucide-refresh-cw"
+              class="block w-4 h-4"
+              :class="{ 'animate-spin': pending }"
+            />
+          </button>
           <div class="relative">
             <button
               type="button"
