@@ -135,7 +135,7 @@ async function onBannerChange(e: Event) {
       <div class="flex flex-col sm:flex-row gap-6">
         <div class="flex flex-col items-center gap-2">
           <UAvatar
-            :src="avatarUrl"
+            :src="avatarUrl ?? undefined"
             :alt="auth.user?.name"
             size="3xl"
           />
