@@ -287,7 +287,7 @@ useModalBehavior(() => modalOpen.value, closeModal, () => !processing.value)
               </h2>
               <p class="text-sm text-gray-500 dark:text-neutral-400 mt-2">
                 Blocking <strong class="text-gray-700 dark:text-neutral-200">allows users to view</strong> content but prevents them from other
-                community actions. Do you want to continue?
+                board actions. Do you want to continue?
               </p>
               <p
                 v-if="selected"

@@ -9,7 +9,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   hash: null,
   name: '',
-  alt: 'Community avatar',
+  alt: 'Board avatar',
   gradientClass: 'bg-gradient-to-br from-blue-500 to-purple-600',
   sizeClass: 'font-black text-xl'
 })
