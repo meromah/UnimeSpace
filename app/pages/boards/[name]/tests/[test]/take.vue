@@ -38,7 +38,9 @@ const now = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
 
 onMounted(async () => {
-  timer = setInterval(() => { now.value = Date.now() }, 1000)
+  timer = setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
 
   const savedAttempt = localStorage.getItem(attemptKey)
   if (savedAttempt) {
@@ -241,7 +243,10 @@ async function quitTest() {
           {{ currentQuestion.body }}
         </p>
 
-        <div v-if="currentQuestion.question_type_id === QUESTION_TYPE.MCQ" class="space-y-2">
+        <div
+          v-if="currentQuestion.question_type_id === QUESTION_TYPE.MCQ"
+          class="space-y-2"
+        >
           <label
             v-for="option in currentQuestion.options"
             :key="option.id"
@@ -406,12 +411,19 @@ async function quitTest() {
         </div>
       </UCard>
 
-      <UButton :to="`/boards/${boardName}/tests/${testId}`" variant="subtle" color="neutral">
+      <UButton
+        :to="`/boards/${boardName}/tests/${testId}`"
+        variant="subtle"
+        color="neutral"
+      >
         Back to test
       </UButton>
     </div>
 
-    <UModal v-model:open="showSubmitConfirm" title="Submit this test?">
+    <UModal
+      v-model:open="showSubmitConfirm"
+      title="Submit this test?"
+    >
       <template #body>
         <p class="text-sm text-muted">
           You've answered {{ answeredCount() }} of {{ questions.length }} questions. Once submitted, you can't
@@ -419,10 +431,17 @@ async function quitTest() {
         </p>
       </template>
       <template #footer>
-        <UButton variant="ghost" color="neutral" @click="showSubmitConfirm = false">
+        <UButton
+          variant="ghost"
+          color="neutral"
+          @click="showSubmitConfirm = false"
+        >
           Keep working
         </UButton>
-        <UButton :loading="submitting" @click="submitTest">
+        <UButton
+          :loading="submitting"
+          @click="submitTest"
+        >
           Submit
         </UButton>
       </template>
