@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 1:1 port of ExploreBoards.jsx (React /b/all):
-// All / My boards / Subscribed, kept in ?sort=, with Join / Joined per row.
+// All / My boards / Subscribed, kept in ?sort=, with Join / Joined per row,
+// one page at a time (?page=N).
 // ?search= is extra: the sidebar search box still lands here until the
 // React /search page is ported.
 const api = useApi()
@@ -23,25 +24,42 @@ const sort = computed({
     return found.id
   },
   set: (value: string) => {
-    router.replace({ query: { ...route.query, sort: value, search: undefined } })
+    router.replace({ query: { ...route.query, sort: value, search: undefined, page: undefined } })
   }
 })
 const current = computed(() => SORT_OPTIONS.value.find(o => o.id === sort.value)!)
 
 type Row = Board & { author?: AuthorRef | null }
 
-const { data, status, error } = await useAsyncData(
-  () => `explore-boards-${sort.value}-${search.value}`,
+const LIMIT = 50
+const page = computed(() => Math.max(1, Math.floor(Number(route.query.page)) || 1))
+
+const { data, status, error, refresh } = await useAsyncData(
+  () => `explore-boards-${sort.value}-${search.value}-${page.value}`,
   () => {
-    if (search.value) return api<{ data: Row[], subscribed?: number[] }>('/boards/search', { query: { search: search.value } })
-    if (sort.value === 'my') return api<{ data: Row[], subscribed?: number[] }>('/boards/my')
-    if (sort.value === 'subscribed') return api<{ data: Row[], subscribed?: number[] }>('/me/board-subscriptions')
-    return api<{ data: Row[], subscribed?: number[] }>('/boards')
+    const path = search.value
+      ? '/boards/search'
+      : sort.value === 'my' ? '/boards/my' : sort.value === 'subscribed' ? '/me/board-subscriptions' : '/boards'
+    return api<{ data: Row[], subscribed?: number[] }>(path, {
+      query: { search: search.value || undefined, page: page.value, limit: LIMIT }
+    })
   },
-  { watch: [sort, search] }
+  { watch: [sort, search, page] }
 )
 
 const rows = computed(() => data.value?.data ?? [])
+// The API sends no total: a full page means there may be another one, and an
+// exact count is only known when everything fits on the first page.
+const hasMore = computed(() => rows.value.length >= LIMIT)
+const countLabel = computed(() => {
+  const n = rows.value.length
+  if (page.value === 1 && !hasMore.value) return `${n} ${n === 1 ? 'board' : 'boards'}`
+  const first = (page.value - 1) * LIMIT + 1
+  return n ? `Boards ${first}–${first + n - 1}` : ''
+})
+if (import.meta.client) {
+  watch(page, () => window.scrollTo({ top: 0 }))
+}
 
 // Local Join state, seeded from the response.
 const subscribedIds = ref(new Set<number>())
@@ -64,9 +82,8 @@ async function toggle(row: Row) {
     if (joined) next.delete(row.id)
     else next.add(row.id)
     subscribedIds.value = next
-    if (joined && sort.value === 'subscribed' && data.value) {
-      data.value = { ...data.value, data: data.value.data.filter(r => r.id !== row.id) }
-    }
+    // re-fetch rather than drop the row: the next page's first board moves up
+    if (joined && sort.value === 'subscribed') await refresh()
   } catch (err) {
     console.error(`Failed to ${joined ? 'unsubscribe' : 'subscribe'}:`, err)
   } finally {
@@ -136,7 +153,7 @@ useSeoMeta({ title: 'Explore Boards' })
         Explore Boards
       </h1>
       <p class="text-neutral-500 dark:text-neutral-400 text-sm">
-        {{ rows.length }} {{ rows.length === 1 ? 'board' : 'boards' }}
+        {{ countLabel }}
       </p>
     </div>
 
@@ -216,6 +233,15 @@ useSeoMeta({ title: 'Explore Boards' })
         </div>
       </div>
     </div>
+    <FeedPagination
+      v-if="rows.length"
+      :page="page"
+      :has-more="hasMore"
+    />
+    <FeedPastEnd
+      v-else-if="page > 1"
+      :page="page"
+    />
     <div
       v-else
       class="bg-white dark:bg-neutral-900 rounded border border-neutral-300 dark:border-neutral-700 p-8 text-center"
