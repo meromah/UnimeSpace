@@ -4,7 +4,7 @@ definePageMeta({ middleware: 'auth' })
 const route = useRoute()
 const api = useApi()
 
-const descName = route.params.name as string
+const boardName = route.params.name as string
 const testId = Number(route.params.test)
 
 // Independent requests: run them at the same time (the server render waits for the slower one).
@@ -12,7 +12,7 @@ const testId = Number(route.params.test)
 // wrapper style used elsewhere), so it's handled with its own shape here.
 const [{ data: testData }, { data: logs, status }] = await Promise.all([
   useAsyncData(`results-test-${testId}`, () =>
-    api<{ data: Test }>(`/descs/${descName}/tests/${testId}`)
+    api<{ data: Test }>(`/boards/${boardName}/tests/${testId}`)
   ),
   useAsyncData(`results-test-${testId}-logs`, () =>
     api<LaravelPaginator<{ id: number, success_rate: number, created_at: string }>>('/test-progress-logs/me', {
@@ -31,7 +31,7 @@ useSeoMeta({ title: () => `My attempts: ${testData.value?.data?.title ?? ''}` })
         My attempts
       </h1>
       <UButton
-        :to="`/descs/${descName}/tests/${testId}`"
+        :to="`/boards/${boardName}/tests/${testId}`"
         variant="ghost"
         color="neutral"
       >

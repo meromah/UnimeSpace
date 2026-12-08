@@ -1,23 +1,17 @@
 <script setup lang="ts">
-// 1:1 port of ExploreBoards.jsx / ExploreDescs.jsx (React /b/all, /d/all):
-// All / My … / Subscribed, kept in ?sort=, with Join / Joined per row.
+// 1:1 port of ExploreBoards.jsx (React /b/all):
+// All / My boards / Subscribed, kept in ?sort=, with Join / Joined per row.
 // ?search= is extra: the sidebar search box still lands here until the
 // React /search page is ported.
-const props = defineProps<{ kind: 'board' | 'desc' }>()
-
 const api = useApi()
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-const isBoard = computed(() => props.kind === 'board')
-const plural = computed(() => (isBoard.value ? 'boards' : 'descs'))
-const prefix = computed(() => (isBoard.value ? 'b/' : 'd/'))
-
 const SORT_OPTIONS = computed(() => [
   { id: 'all', label: 'All', requiresAuth: false, emptyTitle: 'Nothing yet here!', emptyMessage: 'Be the first to Create Community!' },
-  { id: 'my', label: `My ${plural.value}`, requiresAuth: true, emptyTitle: `No ${plural.value} you created yet!`, emptyMessage: `Create ${plural.value} using Create Community!` },
-  { id: 'subscribed', label: 'Subscribed', requiresAuth: true, emptyTitle: `No subscribed ${props.kind} yet!`, emptyMessage: `Subscribe to ${plural.value}, then you can see them in here.` }
+  { id: 'my', label: 'My boards', requiresAuth: true, emptyTitle: 'No boards you created yet!', emptyMessage: 'Create boards using Create Community!' },
+  { id: 'subscribed', label: 'Subscribed', requiresAuth: true, emptyTitle: 'No subscribed board yet!', emptyMessage: 'Subscribe to boards, then you can see them in here.' }
 ])
 
 const search = computed(() => (typeof route.query.search === 'string' ? route.query.search.trim() : ''))
@@ -34,15 +28,15 @@ const sort = computed({
 })
 const current = computed(() => SORT_OPTIONS.value.find(o => o.id === sort.value)!)
 
-type Row = (Board | Desc) & { author?: AuthorRef | null }
+type Row = Board & { author?: AuthorRef | null }
 
 const { data, status, error } = await useAsyncData(
-  () => `explore-${props.kind}-${sort.value}-${search.value}`,
+  () => `explore-boards-${sort.value}-${search.value}`,
   () => {
-    if (search.value) return api<{ data: Row[], subscribed?: number[] }>(`/${plural.value}/search`, { query: { search: search.value } })
-    if (sort.value === 'my') return api<{ data: Row[], subscribed?: number[] }>(`/${plural.value}/my`)
-    if (sort.value === 'subscribed') return api<{ data: Row[], subscribed?: number[] }>(`/me/${props.kind}-subscriptions`)
-    return api<{ data: Row[], subscribed?: number[] }>(`/${plural.value}`)
+    if (search.value) return api<{ data: Row[], subscribed?: number[] }>('/boards/search', { query: { search: search.value } })
+    if (sort.value === 'my') return api<{ data: Row[], subscribed?: number[] }>('/boards/my')
+    if (sort.value === 'subscribed') return api<{ data: Row[], subscribed?: number[] }>('/me/board-subscriptions')
+    return api<{ data: Row[], subscribed?: number[] }>('/boards')
   },
   { watch: [sort, search] }
 )
@@ -65,7 +59,7 @@ async function toggle(row: Row) {
   const joined = isJoined(row)
   pendingId.value = row.id
   try {
-    await api(`/${plural.value}/${row.name}/subscribe`, { method: joined ? 'DELETE' : 'POST' })
+    await api(`/boards/${row.name}/subscribe`, { method: joined ? 'DELETE' : 'POST' })
     const next = new Set(subscribedIds.value)
     if (joined) next.delete(row.id)
     else next.add(row.id)
@@ -80,11 +74,7 @@ async function toggle(row: Row) {
   }
 }
 
-function itemsLabel(row: Row) {
-  return isBoard.value ? `${(row as Board).posts_count} posts` : `${(row as Desc).tests_count} tests`
-}
-
-useSeoMeta({ title: () => (isBoard.value ? 'Explore Boards' : 'Explore Descs') })
+useSeoMeta({ title: 'Explore Boards' })
 </script>
 
 <template>
@@ -143,7 +133,7 @@ useSeoMeta({ title: () => (isBoard.value ? 'Explore Boards' : 'Explore Descs') }
   >
     <div>
       <h1 class="text-2xl font-medium text-neutral-900 dark:text-neutral-100 mb-1">
-        {{ isBoard ? 'Explore Boards' : 'Explore Descs' }}
+        Explore Boards
       </h1>
       <p class="text-neutral-500 dark:text-neutral-400 text-sm">
         {{ rows.length }} communities
@@ -171,27 +161,27 @@ useSeoMeta({ title: () => (isBoard.value ? 'Explore Boards' : 'Explore Descs') }
           class="flex items-start justify-between gap-3 p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-lg transition-colors"
         >
           <NuxtLink
-            :to="`/${plural}/${row.name}`"
+            :to="`/boards/${row.name}`"
             class="flex items-center gap-3 flex-1 min-w-0"
           >
             <div class="w-12 h-12 rounded-full overflow-hidden border-4 border-white bg-white dark:border-neutral-900 dark:bg-neutral-900">
               <CommunityAvatar
                 :hash="row.avatar?.file_hash"
                 :name="row.name"
-                :alt="isBoard ? 'Board avatar' : 'Desc avatar'"
+                alt="Board avatar"
                 gradient-class="bg-gradient-to-br from-purple-500 to-pink-500"
                 size-class="font-bold text-lg"
               />
             </div>
             <div class="flex-1 min-w-0">
               <h3 class="text-sm font-medium text-neutral-900 dark:text-neutral-100 mb-0.5">
-                {{ prefix }}{{ row.name }}
+                b/{{ row.name }}
               </h3>
               <p class="text-xs text-neutral-600 dark:text-neutral-300 line-clamp-1">
                 {{ row.description || 'No description' }}
               </p>
               <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-                {{ row.subscribers_count }} members • {{ itemsLabel(row) }}
+                {{ row.subscribers_count }} members • {{ row.posts_count }} posts · {{ row.tests_count }} tests
               </p>
             </div>
           </NuxtLink>

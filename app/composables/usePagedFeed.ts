@@ -1,5 +1,5 @@
 /**
- * Paged feed (home feed, board posts, desc tests): one page at a time, the
+ * Paged feed (home feed, board posts and tests): one page at a time, the
  * page number in the URL (`?page=N`), rendered on the server. Back/forward and
  * shared links show the same page, and crawlers can follow the page links.
  */

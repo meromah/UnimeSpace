@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ test: Test, showDesc?: boolean }>()
+const props = defineProps<{ test: Test, showBoard?: boolean }>()
 const config = useRuntimeConfig()
 
 // Note: author.avatar is a lightweight UserFile pivot ({file_hash} only).
@@ -17,7 +17,7 @@ const durationLabel = computed(() => {
 
 <template>
   <NuxtLink
-    :to="`/descs/${test.desc?.name}/tests/${test.id}`"
+    :to="`/boards/${test.board?.name}/tests/${test.id}`"
     class="block"
   >
   <UCard class="hover:ring-primary transition-shadow">
@@ -29,12 +29,12 @@ const durationLabel = computed(() => {
       />
       <span class="text-sm text-muted truncate">{{ test.author?.username }}</span>
       <UBadge
-        v-if="showDesc"
+        v-if="showBoard"
         variant="subtle"
         color="neutral"
         size="sm"
       >
-        {{ test.desc?.name }}
+        {{ test.board?.name }}
       </UBadge>
     </div>
     <h3 class="font-semibold line-clamp-2">

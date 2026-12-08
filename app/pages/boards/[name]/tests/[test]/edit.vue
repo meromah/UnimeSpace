@@ -6,13 +6,13 @@ const api = useApi()
 const auth = useAuthStore()
 const toast = useToast()
 
-const descName = route.params.name as string
+const boardName = route.params.name as string
 const testId = Number(route.params.test)
 
 // Independent requests: run them at the same time (the server render waits for the slower one).
 const [{ data: testData, refresh: refreshTest }, { data: questionsData, refresh: refreshQuestions }] = await Promise.all([
   useAsyncData(`test-edit-${testId}`, () =>
-    api<{ data: Test }>(`/descs/${descName}/tests/${testId}`)
+    api<{ data: Test }>(`/boards/${boardName}/tests/${testId}`)
   ),
   useAsyncData(
     `test-edit-${testId}-questions`,
@@ -38,9 +38,14 @@ const detailState = reactive({
 const savingDetails = ref(false)
 
 async function saveDetails() {
+  // the API rejects an empty description (UnimeSpaceApi#23)
+  if (!detailState.description.trim()) {
+    toast.add({ title: 'A description is required', color: 'error' })
+    return
+  }
   savingDetails.value = true
   try {
-    await api(`/descs/${descName}/tests/${testId}`, { method: 'PUT', body: detailState })
+    await api(`/boards/${boardName}/tests/${testId}`, { method: 'PUT', body: detailState })
     toast.add({ title: 'Saved', color: 'success' })
     await refreshTest()
   } catch (error) {
@@ -56,9 +61,9 @@ const showPublishConfirm = ref(false)
 async function confirmPublish() {
   publishAction.value = 'publishing'
   try {
-    await api(`/descs/${descName}/tests/${testId}`, { method: 'PUT', body: { status: 'published' } })
+    await api(`/boards/${boardName}/tests/${testId}`, { method: 'PUT', body: { status: 'published' } })
     await refreshTest()
-    toast.add({ title: 'Test published', description: 'Subscribers of this desc have been notified.', color: 'success' })
+    toast.add({ title: 'Test published', description: 'Subscribers of this board have been notified.', color: 'success' })
   } catch (error) {
     toast.add({ title: 'Could not publish', description: apiErrorMessage(error), color: 'error' })
   } finally {
@@ -70,7 +75,7 @@ async function confirmPublish() {
 async function setToDraft() {
   publishAction.value = 'unpublishing'
   try {
-    await api(`/descs/${descName}/tests/${testId}`, { method: 'PUT', body: { status: 'draft' } })
+    await api(`/boards/${boardName}/tests/${testId}`, { method: 'PUT', body: { status: 'draft' } })
     await refreshTest()
     toast.add({ title: 'Test set back to draft', color: 'success' })
   } catch (error) {
@@ -82,9 +87,9 @@ async function setToDraft() {
 
 async function deleteTest() {
   try {
-    await api(`/descs/${descName}/tests/${testId}`, { method: 'DELETE' })
+    await api(`/boards/${boardName}/tests/${testId}`, { method: 'DELETE' })
     toast.add({ title: 'Test deleted', color: 'success' })
-    await navigateTo(`/descs/${descName}`)
+    await navigateTo(`/boards/${boardName}?tab=tests`)
   } catch (error) {
     toast.add({ title: 'Could not delete test', description: apiErrorMessage(error), color: 'error' })
   }
@@ -153,7 +158,7 @@ function questionTypeLabel(id: number) {
         Manage test
       </h1>
       <UButton
-        :to="`/descs/${descName}/tests/${testId}`"
+        :to="`/boards/${boardName}/tests/${testId}`"
         variant="ghost"
         color="neutral"
         icon="i-lucide-arrow-left"
@@ -237,7 +242,7 @@ function questionTypeLabel(id: number) {
     <UModal v-model:open="showPublishConfirm" title="Publish this test?">
       <template #body>
         <p class="text-sm text-muted">
-          Publishing notifies everyone subscribed to <strong>{{ descName }}</strong> and makes the test publicly
+          Publishing notifies everyone subscribed to <strong>{{ boardName }}</strong> and makes the test publicly
           available. Make sure your questions and answer keys are complete first.
         </p>
       </template>

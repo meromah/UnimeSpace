@@ -6,7 +6,6 @@ const route = useRoute()
 <template>
   <CommunityPage
     :key="String(route.params.name)"
-    kind="board"
     :name="String(route.params.name)"
   />
 </template>

@@ -2,23 +2,14 @@
 // 1:1 port of UserSidebar.jsx from the original React app
 // (see docs/react-style-port.md). Owns its own mobile header + drawer.
 const auth = useAuthStore()
-const api = useApi()
 const boards = useBoards()
 const route = useRoute()
 
-// Independent requests: run them at the same time (the server render waits for the slower one).
-const [{ data: myBoards }, { data: myDescs }] = await Promise.all([
-  useAsyncData(
-    'sidebar-my-boards',
-    () => (auth.isLoggedIn ? boards.mySubscriptions() : Promise.resolve(null)),
-    { watch: [() => auth.isLoggedIn] }
-  ),
-  useAsyncData(
-    'sidebar-my-descs',
-    () => (auth.isLoggedIn ? api<{ data: Desc[] }>('/me/desc-subscriptions') : Promise.resolve(null)),
-    { watch: [() => auth.isLoggedIn] }
-  )
-])
+const { data: myBoards } = await useAsyncData(
+  'sidebar-my-boards',
+  () => (auth.isLoggedIn ? boards.mySubscriptions() : Promise.resolve(null)),
+  { watch: [() => auth.isLoggedIn] }
+)
 
 const createOpen = ref(false)
 const userMenuOpen = ref(false)
@@ -29,16 +20,14 @@ const userMenuRef = useTemplateRef('userMenuRef')
 const createActions = [
   { label: 'Community', to: '/boards/create', icon: 'i-lucide-grid-3x3' },
   { label: 'Post', to: '/boards', icon: 'i-lucide-file-text' },
-  { label: 'Test', to: '/descs', icon: 'i-lucide-file-pen' },
-  { label: 'Drafts', to: '/descs/my', icon: 'i-lucide-layers' }
+  { label: 'Drafts', to: '/me/drafts', icon: 'i-lucide-layers' }
 ]
 
 // /explore, /faq, /playground, /about and /system have no page in this app
 // yet; the links are kept so the sidebar matches the React app 1:1.
 const exploreLinks = [
   { label: 'Explore', to: '/explore', icon: 'i-lucide-search' },
-  { label: 'All Boards', to: '/boards', icon: 'i-lucide-grid-3x3' },
-  { label: 'All Descs', to: '/descs', icon: 'i-lucide-book' }
+  { label: 'All Boards', to: '/boards', icon: 'i-lucide-grid-3x3' }
 ]
 
 const resources = computed(() => [
@@ -52,7 +41,6 @@ const resources = computed(() => [
 const { items: recentItems } = useRecentCommunities()
 
 const boardItems = computed(() => (myBoards.value?.data ?? []).map(b => ({ name: b.name, to: `/boards/${b.name}` })))
-const descItems = computed(() => (myDescs.value?.data ?? []).map(d => ({ name: d.name, to: `/descs/${d.name}` })))
 
 function toggleSection(id: string) {
   expanded[id] = !expanded[id]
@@ -218,16 +206,6 @@ async function handleLogout() {
               :items="boardItems"
               :expanded="!!expanded.boards"
               view-all-to="/boards"
-              @toggle="toggleSection"
-              @navigate="closeMobileMenu"
-            />
-            <NavExpandableSection
-              id="descs"
-              title="Descs"
-              icon="i-lucide-book"
-              :items="descItems"
-              :expanded="!!expanded.descs"
-              view-all-to="/descs"
               @toggle="toggleSection"
               @navigate="closeMobileMenu"
             />

@@ -3,5 +3,5 @@
 </script>
 
 <template>
-  <CommunityExplore kind="board" />
+  <CommunityExplore />
 </template>

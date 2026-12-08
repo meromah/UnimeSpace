@@ -44,6 +44,9 @@ const avatarSrc = computed(() =>
             <UIcon name="i-lucide-file-text" />{{ board.posts_count }} posts
           </span>
           <span class="flex items-center gap-1">
+            <UIcon name="i-lucide-list-checks" />{{ board.tests_count }} tests
+          </span>
+          <span class="flex items-center gap-1">
             <UIcon name="i-lucide-users" />{{ board.subscribers_count }} subscribers
           </span>
         </div>

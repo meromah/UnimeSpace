@@ -4,16 +4,6 @@ const api = useApi()
 const auth = useAuthStore()
 const { show: showToast } = useAppToast()
 
-interface RecommendedCommunity {
-  id: number
-  name: string
-  description: string | null
-  subscribers_count: number
-  author?: AuthorRef | null
-  tests_count?: number
-  posts_count?: number
-}
-
 // Independent requests: run them at the same time (the server render waits for the slower one).
 const [
   { data: announcements, status: announcementsStatus },
@@ -23,46 +13,41 @@ const [
     api<{ data: Announcement[] }>('/announcements')
   ),
   useAsyncData('aside-recommended', () =>
-    api<{ data: (RecommendedCommunity | null)[], subscribed?: { boards?: number[], descs?: number[] } }>('/recommended/communities')
+    api<{ data: Board[], subscribed?: { boards?: number[] } }>('/recommended/communities')
   )
 ])
 
-const subscribed = reactive({ boards: new Set<number>(), descs: new Set<number>() })
+const subscribed = ref(new Set<number>())
 watch(communities, (value) => {
-  subscribed.boards = new Set(value?.subscribed?.boards ?? [])
-  subscribed.descs = new Set(value?.subscribed?.descs ?? [])
+  subscribed.value = new Set(value?.subscribed?.boards ?? [])
 }, { immediate: true })
 
 const pending = ref<string | null>(null)
 
-const list = computed(() => (communities.value?.data ?? []).filter((c): c is RecommendedCommunity => c != null))
+const list = computed(() => communities.value?.data ?? [])
 
-function isBoard(c: RecommendedCommunity) {
-  return Object.hasOwn(c, 'posts_count')
+function pathOf(c: Board) {
+  return `b/${c.name}`
 }
-function pathOf(c: RecommendedCommunity) {
-  return isBoard(c) ? `b/${c.name}` : `d/${c.name}`
+function hrefOf(c: Board) {
+  return `/boards/${c.name}`
 }
-function hrefOf(c: RecommendedCommunity) {
-  return isBoard(c) ? `/boards/${c.name}` : `/descs/${c.name}`
+function isSubscribed(c: Board) {
+  return subscribed.value.has(c.id)
 }
-function isSubscribed(c: RecommendedCommunity) {
-  return (isBoard(c) ? subscribed.boards : subscribed.descs).has(c.id)
-}
-function isOwn(c: RecommendedCommunity) {
+function isOwn(c: Board) {
   return auth.user?.id != null && auth.user.id === c.author?.id
 }
 
-async function toggleSubscription(c: RecommendedCommunity) {
+async function toggleSubscription(c: Board) {
   if (!auth.isLoggedIn) return navigateTo('/login')
   if (isOwn(c)) return
-  const set = isBoard(c) ? subscribed.boards : subscribed.descs
-  const joined = set.has(c.id)
+  const joined = isSubscribed(c)
   pending.value = pathOf(c)
   try {
     await api(`${hrefOf(c)}/subscribe`, { method: joined ? 'DELETE' : 'POST' })
-    if (joined) set.delete(c.id)
-    else set.add(c.id)
+    if (joined) subscribed.value.delete(c.id)
+    else subscribed.value.add(c.id)
   } catch (error) {
     showToast(apiErrorMessage(error), 'error')
   } finally {

@@ -1,9 +1,8 @@
 <script setup lang="ts">
-// 1:1 port of BoardHeader.jsx / DescHeader.jsx: banner, avatar, name, Join,
+// 1:1 port of BoardHeader.jsx: banner, avatar, name, Join,
 // stats, collapsible "About", plus the menu with its delete/report modals.
 const props = defineProps<{
-  kind: 'board' | 'desc'
-  community: (Board | Desc) & { author?: AuthorRef | null }
+  community: Board & { author?: AuthorRef | null }
   subscribed: boolean
 }>()
 
@@ -14,15 +13,13 @@ const auth = useAuthStore()
 const config = useRuntimeConfig()
 const { show: showToast } = useAppToast()
 
-const isBoard = computed(() => props.kind === 'board')
-const prefix = computed(() => (isBoard.value ? 'b/' : 'd/'))
-const base = computed(() => `/${isBoard.value ? 'boards' : 'descs'}/${props.community.name}`)
+const base = computed(() => `/boards/${props.community.name}`)
 const bannerUrl = computed(() => (props.community.banner?.file_hash ? fileUrl(props.community.banner.file_hash, config.public.apiBase) : null))
-const avatarGradient = computed(() => (isBoard.value ? undefined : 'bg-gradient-to-br from-purple-500 to-pink-600'))
 const isOwner = computed(() => !!auth.user && auth.user.id === props.community.author?.id)
 
 const membersCount = computed(() => props.community.subscribers_count ?? 0)
-const itemsCount = computed(() => (isBoard.value ? (props.community as Board).posts_count : (props.community as Desc).tests_count) ?? 0)
+const postsCount = computed(() => props.community.posts_count ?? 0)
+const testsCount = computed(() => props.community.tests_count ?? 0)
 
 // Local copy so the button flips straight away; the page re-fetches after.
 const isSubscribed = ref(props.subscribed)
@@ -54,7 +51,7 @@ function deleteCommunity() {
   return api(base.value, { method: 'DELETE' })
 }
 function onDeleted() {
-  setTimeout(() => navigateTo(isBoard.value ? '/boards' : '/descs'), 500)
+  setTimeout(() => navigateTo('/boards'), 500)
 }
 </script>
 
@@ -66,16 +63,14 @@ function onDeleted() {
         <img
           v-if="bannerUrl"
           :src="bannerUrl"
-          :alt="isBoard ? 'Board banner' : 'Desc banner'"
+          alt="Board banner"
           class="w-full h-full object-cover"
         >
         <div
           v-else
-          class="absolute inset-0 bg-gradient-to-br opacity-100 transition-opacity flex items-center justify-center"
-          :class="isBoard ? 'from-blue-500 via-blue-600 to-purple-600' : 'from-purple-500 via-purple-600 to-pink-600'"
+          class="absolute inset-0 bg-gradient-to-br from-blue-500 via-blue-600 to-purple-600 opacity-100 transition-opacity flex items-center justify-center"
         />
         <CommunityMenu
-          :kind="kind"
           :community="community"
           class="pr-2 pt-2 z-50 top-2 right-2"
           @delete="deleteOpen = true"
@@ -90,18 +85,16 @@ function onDeleted() {
             <CommunityAvatar
               :hash="community.avatar?.file_hash"
               :name="community.name"
-              :alt="isBoard ? 'Board avatar' : 'Desc avatar'"
-              :gradient-class="avatarGradient"
+              alt="Board avatar"
             />
           </div>
         </div>
 
         <h1 class="text-xl font-bold text-neutral-900 dark:text-neutral-100 mb-3">
-          {{ prefix }}{{ community.name }}
+          b/{{ community.name }}
         </h1>
 
         <div
-          v-if="isBoard || !isOwner"
           class="flex w-full items-center justify-center rounded-lg border overflow-hidden"
           :class="[
             isSubscribed ? 'border-red-500 dark:border-neutral-100' : 'border-primary-blue dark:border-neutral-100',
@@ -115,7 +108,7 @@ function onDeleted() {
             :disabled="pending"
             @click="toggleSubscription"
           >
-            <span>{{ isBoard ? 'Joined' : 'Unsubscribe' }}</span>
+            <span>Joined</span>
           </button>
           <button
             v-else
@@ -124,7 +117,7 @@ function onDeleted() {
             :disabled="pending"
             @click="toggleSubscription"
           >
-            <span>{{ isBoard ? 'Join' : 'Subscribe' }}</span>
+            <span>Join</span>
           </button>
         </div>
       </div>
@@ -137,16 +130,14 @@ function onDeleted() {
               <CommunityAvatar
                 :hash="community.avatar?.file_hash"
                 :name="community.name"
-                :alt="isBoard ? 'Board avatar' : 'Desc avatar'"
-                :gradient-class="avatarGradient"
+                alt="Board avatar"
                 size-class="font-black text-3xl"
               />
             </div>
             <h1
-              class="font-bold text-neutral-900 dark:text-neutral-100 whitespace-nowrap"
-              :class="isBoard ? 'text-lg lg:text-xl' : 'text-xl lg:text-2xl'"
+              class="text-lg lg:text-xl font-bold text-neutral-900 dark:text-neutral-100 whitespace-nowrap"
             >
-              {{ prefix }}{{ community.name }}
+              b/{{ community.name }}
             </h1>
           </div>
           <div
@@ -187,29 +178,37 @@ function onDeleted() {
         <div class="flex items-center gap-2 text-sm">
           <UIcon
             name="i-lucide-users"
-            class="block size-6"
-            :class="isBoard ? 'text-blue-600' : 'text-purple-600'"
+            class="block size-6 text-blue-600"
           />
           <span class="text-neutral-700 dark:text-neutral-200 font-medium">
             {{ membersCount.toLocaleString() }}
           </span>
           <span class="text-neutral-500 dark:text-neutral-400 hidden sm:inline">
-            <template v-if="isBoard">{{ membersCount === 1 ? 'member' : 'members' }}</template>
-            <template v-else>{{ membersCount === 1 ? 'subscriber' : 'subscribers' }}</template>
+            {{ membersCount === 1 ? 'member' : 'members' }}
           </span>
         </div>
         <div class="flex items-center gap-2 text-sm">
           <UIcon
             name="i-lucide-file-text"
-            class="block size-6"
-            :class="isBoard ? 'text-blue-600' : 'text-purple-600'"
+            class="block size-6 text-blue-600"
           />
           <span class="text-neutral-700 dark:text-neutral-200 font-medium">
-            {{ itemsCount.toLocaleString() }}
+            {{ postsCount.toLocaleString() }}
           </span>
           <span class="text-neutral-500 dark:text-neutral-400 hidden sm:inline">
-            <template v-if="isBoard">{{ itemsCount === 1 ? 'post' : 'posts' }}</template>
-            <template v-else>{{ itemsCount === 1 ? 'test' : 'tests' }}</template>
+            {{ postsCount === 1 ? 'post' : 'posts' }}
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-sm">
+          <UIcon
+            name="i-lucide-list-checks"
+            class="block size-6 text-blue-600"
+          />
+          <span class="text-neutral-700 dark:text-neutral-200 font-medium">
+            {{ testsCount.toLocaleString() }}
+          </span>
+          <span class="text-neutral-500 dark:text-neutral-400 hidden sm:inline">
+            {{ testsCount === 1 ? 'test' : 'tests' }}
           </span>
         </div>
       </div>
@@ -221,14 +220,11 @@ function onDeleted() {
           class="w-full flex items-center justify-between py-2 text-sm font-medium text-neutral-700 dark:text-neutral-100 hover:text-neutral-900 dark:hover:text-neutral-300 transition-colors group cursor-pointer"
           @click="expanded = !expanded"
         >
-          <span>About this {{ kind }}</span>
+          <span>About this board</span>
           <UIcon
             name="i-lucide-chevron-down"
-            class="block size-6 transition-transform duration-200 text-neutral-400"
-            :class="[
-              isBoard ? 'group-hover:text-blue-600' : 'dark:text-neutral-500 group-hover:text-purple-600',
-              expanded ? 'rotate-180' : ''
-            ]"
+            class="block size-6 transition-transform duration-200 text-neutral-400 group-hover:text-blue-600"
+            :class="expanded ? 'rotate-180' : ''"
           />
         </button>
 
@@ -252,8 +248,7 @@ function onDeleted() {
               </span>
               <NuxtLink
                 :to="`/users/${community.author.username}`"
-                class="hover:underline cursor-pointer transition-colors"
-                :class="isBoard ? 'hover:text-blue-600' : 'hover:text-purple-600'"
+                class="hover:underline hover:text-blue-600 cursor-pointer transition-colors"
               >
                 u/{{ community.author.username }}
               </NuxtLink>
@@ -272,14 +267,14 @@ function onDeleted() {
     <PostDeleteModal
       :open="deleteOpen"
       :confirm="deleteCommunity"
-      :item-type="kind"
+      item-type="board"
       @close="deleteOpen = false"
       @success="onDeleted"
     />
     <PostReportModal
       :open="reportOpen"
       :target-id="community.id"
-      :item-type="kind"
+      item-type="board"
       @close="reportOpen = false"
     />
   </div>

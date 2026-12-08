@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 1:1 port of Post.jsx (+ PostHeader, PostContent, PostActions, CommentsList and
-// the useHandlePostPage hook). One page for posts (board) and tests (desc).
+// the useHandlePostPage hook). One page for a board's posts and tests.
 import { COMMENT_THREAD_KEY } from '~/composables/useCommentThread'
 import type { Comment as PostComment } from '~/composables/useComments'
 
@@ -16,13 +16,14 @@ const router = useRouter()
 const { show: showToast } = useAppToast()
 
 const isPost = computed(() => props.itemType === 'post')
-const communityPrefix = computed(() => (isPost.value ? 'b/' : 'd/'))
-const communityHref = computed(() => `/${isPost.value ? 'boards' : 'descs'}/${props.community}`)
+const communityPrefix = 'b/'
+const communityHref = computed(() => `/boards/${props.community}`)
+// where "back" leads: the tab of the board page this item is listed on
+const listHref = computed(() => (isPost.value ? communityHref.value : `${communityHref.value}?tab=tests`))
 const itemHref = computed(() => `${communityHref.value}/${isPost.value ? 'posts' : 'tests'}/${props.itemId}`)
 
 type Item = (Post | Test) & {
   board?: { name: string, avatar?: FileHashRef | null }
-  desc?: { name: string, avatar?: FileHashRef | null }
 }
 
 // The API serves the item and its comments separately; request both at once
@@ -49,7 +50,7 @@ if (import.meta.server && itemStatus.value === 404) {
 const item = computed(() => itemData.value?.data ?? null)
 const post = computed(() => item.value as Post & Item)
 const test = computed(() => item.value as Test & Item)
-const communityRef = computed(() => (isPost.value ? item.value?.board : item.value?.desc))
+const communityRef = computed(() => item.value?.board)
 
 useSeoMeta({
   title: () => item.value?.title,
@@ -109,7 +110,7 @@ function deleteItem() {
 }
 function onItemDeleted() {
   // React stayed on the page and fell into NotFound; go back to the community instead.
-  setTimeout(() => navigateTo(communityHref.value, { replace: true }), 500)
+  setTimeout(() => navigateTo(listHref.value, { replace: true }), 500)
 }
 
 function deleteSelectedComment() {
@@ -160,7 +161,7 @@ provide(COMMENT_THREAD_KEY, {
 
 function goBack() {
   if (window.history.state?.back) router.back()
-  else navigateTo(communityHref.value)
+  else navigateTo(listHref.value)
 }
 </script>
 

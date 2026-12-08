@@ -32,7 +32,7 @@ const loading = ref(false)
 const successMessage = ref<string | null>(null)
 let closeTimer: ReturnType<typeof setTimeout> | undefined
 
-const label = computed(() => (['post', 'comment', 'user', 'board', 'desc', 'test'].includes(props.itemType) ? props.itemType : 'item'))
+const label = computed(() => (['post', 'comment', 'user', 'board', 'test'].includes(props.itemType) ? props.itemType : 'item'))
 const isOther = computed(() => selectedReason.value === 'Other')
 const canSubmit = computed(() => !!selectedReason.value && !(isOther.value && !otherReason.value.trim()) && !loading.value)
 

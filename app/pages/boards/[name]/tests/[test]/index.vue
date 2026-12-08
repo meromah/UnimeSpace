@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// React route d/:community/test/:itemId → Post.jsx with itemType="test".
+// React route b/:community/test/:itemId → Post.jsx with itemType="test".
 const route = useRoute()
 </script>
 

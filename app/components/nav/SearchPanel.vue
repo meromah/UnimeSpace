@@ -8,19 +8,15 @@ const inputRef = useTemplateRef('inputRef')
 
 const searchQuery = ref('')
 const showDropdown = ref(false)
-const expanded = reactive({ boards: true, descs: true })
+const expanded = reactive({ boards: true })
 
 const debouncedQuery = refDebounced(computed(() => searchQuery.value.trim()), 300)
 
 const { data: results, status } = useAsyncData(
   'aside-search',
   async () => {
-    if (!debouncedQuery.value) return { boards: [] as Board[], descs: [] as Desc[] }
-    const [boards, descs] = await Promise.all([
-      api<{ data: Board[] }>('/boards/search', { query: { search: debouncedQuery.value } }),
-      api<{ data: Desc[] }>('/descs/search', { query: { search: debouncedQuery.value } })
-    ])
-    return { boards: boards.data, descs: descs.data }
+    if (!debouncedQuery.value) return { data: [] as Board[] }
+    return api<{ data: Board[] }>('/boards/search', { query: { search: debouncedQuery.value } })
   },
   { server: false, lazy: true, watch: [debouncedQuery] }
 )
@@ -28,8 +24,7 @@ const { data: results, status } = useAsyncData(
 const isLoading = computed(() => status.value === 'pending')
 
 const sections = computed(() => [
-  { id: 'boards' as const, title: 'Boards', prefix: '/boards/', items: results.value?.boards ?? [] },
-  { id: 'descs' as const, title: 'Descs', prefix: '/descs/', items: results.value?.descs ?? [] }
+  { id: 'boards' as const, title: 'Boards', prefix: '/boards/', items: results.value?.data ?? [] }
 ])
 
 onClickOutside(panelRef, () => {
@@ -110,7 +105,7 @@ function selectItem(to: string) {
           <span>{{ debouncedQuery }}</span>
         </p>
 
-        <template v-if="!isLoading && sections[0]!.items.length > 0 && sections[1]!.items.length > 0">
+        <template v-if="!isLoading && sections[0]!.items.length > 0">
           <div
             v-for="section in sections"
             :key="section.id"

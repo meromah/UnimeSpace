@@ -7,7 +7,6 @@ const route = useRoute()
 <template>
   <CommunityEdit
     :key="String(route.params.name)"
-    kind="board"
     :name="String(route.params.name)"
   />
 </template>

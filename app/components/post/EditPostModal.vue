@@ -50,7 +50,7 @@ async function submit() {
         body: { title: title.value.trim(), body: body.value.trim() }
       })
     } else {
-      await api(`/descs/${props.community}/tests/${props.item.id}`, {
+      await api(`/boards/${props.community}/tests/${props.item.id}`, {
         method: 'PUT',
         body: { title: title.value.trim(), description: body.value.trim() }
       })
