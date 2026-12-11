@@ -270,6 +270,7 @@ async function quitTest() {
 
         <TestCodeAnswerEditor
           v-else-if="currentQuestion.question_type_id === QUESTION_TYPE.CODE"
+          :key="currentQuestion.id"
           v-model="answers[currentQuestion.id] as string"
           :question="currentQuestion"
         />
