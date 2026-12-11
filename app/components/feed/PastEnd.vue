@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Shown instead of a feed's empty state when ?page=N is past the last page.
 // The API sends no totals, so the only safe way back is the first page.
-defineProps<{ page: number }>()
+const props = defineProps<{ page: number, queryKey?: string }>()
 
 const route = useRoute()
-const firstPage = computed(() => ({ query: { ...route.query, page: undefined } }))
+const firstPage = computed(() => ({ query: { ...route.query, [props.queryKey ?? 'page']: undefined } }))
 </script>
 
 <template>
