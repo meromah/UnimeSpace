@@ -2,7 +2,7 @@
 // The user's unpublished tests, from every board. Without this list a draft can
 // only be reopened by its URL: boards list published tests only.
 definePageMeta({ middleware: 'auth' })
-useSeoMeta({ title: 'Drafts' })
+useSeoMeta({ title: 'Test drafts' })
 
 const api = useApi()
 
@@ -25,7 +25,7 @@ const drafts = computed(() => [...(data.value?.data ?? [])].sort((a, b) => b.cre
     class="flex flex-col gap-4 max-w-3xl mx-auto p-4 md:p-6"
   >
     <h1 class="text-2xl font-medium text-neutral-900 dark:text-neutral-100">
-      Drafts
+      Test drafts
     </h1>
 
     <ul

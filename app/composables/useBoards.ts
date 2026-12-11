@@ -93,8 +93,8 @@ export function useBoards() {
     refreshNuxtData('sidebar-my-boards')
   }
 
-  function mySubscriptions() {
-    return api<{ data: Board[] }>('/me/board-subscriptions')
+  function mySubscriptions(params: { limit?: number, page?: number } = {}) {
+    return api<{ data: Board[] }>('/me/board-subscriptions', { query: params })
   }
 
   return {
