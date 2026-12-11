@@ -9,7 +9,7 @@ const boardName = route.params.name as string
 const testId = Number(route.params.test)
 
 // Independent requests: run them at the same time (the server render waits for the slower one).
-const [{ data: testData, error: testError }, { data: questionsData }] = await Promise.all([
+const [{ data: testData, error: testError }, { data: questionsData, error: questionsError }] = await Promise.all([
   useAsyncData(`take-test-${testId}`, () =>
     api<{ data: Test }>(`/boards/${boardName}/tests/${testId}`)
   ),
@@ -38,6 +38,22 @@ const now = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
 
 onMounted(async () => {
+  // Never start the clock on a test whose questions did not load.
+  if (questionsError.value) return
+  const savedAnswers = localStorage.getItem(answersKey)
+  if (savedAnswers) {
+    try {
+      Object.assign(answers, JSON.parse(savedAnswers))
+    } catch {
+      // ignore corrupt local state
+    }
+  }
+  // Save only from here on: a code editor writes its stub into `answers` while
+  // it is set up, and saving that first would overwrite what was stored.
+  watch(answers, () => {
+    localStorage.setItem(answersKey, JSON.stringify(answers))
+  }, { deep: true })
+
   timer = setInterval(() => {
     now.value = Date.now()
   }, 1000)
@@ -54,24 +70,11 @@ onMounted(async () => {
     startedAt.value = Date.now()
     localStorage.setItem(attemptKey, JSON.stringify({ startedAt: startedAt.value }))
   }
-
-  const savedAnswers = localStorage.getItem(answersKey)
-  if (savedAnswers) {
-    try {
-      Object.assign(answers, JSON.parse(savedAnswers))
-    } catch {
-      // ignore corrupt local state
-    }
-  }
 })
 
 onUnmounted(() => {
   if (timer) clearInterval(timer)
 })
-
-watch(answers, () => {
-  if (import.meta.client) localStorage.setItem(answersKey, JSON.stringify(answers))
-}, { deep: true })
 
 const deadline = computed(() => (test.value.duration && startedAt.value) ? startedAt.value + test.value.duration * 1000 : null)
 const remainingMs = computed(() => deadline.value ? Math.max(0, deadline.value - now.value) : null)
@@ -167,8 +170,13 @@ async function quitTest() {
 </script>
 
 <template>
+  <AppErrorDisplay
+    v-if="questionsError"
+    :error="questionsError"
+    title="Could not load the questions"
+  />
   <UContainer
-    v-if="test"
+    v-else-if="test"
     class="py-8 max-w-3xl space-y-6"
   >
     <div
