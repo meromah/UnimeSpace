@@ -4,6 +4,7 @@
 // ?search= is extra: the sidebar search box still lands here until the
 // React /search page is ported.
 const api = useApi()
+const boards = useBoards()
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
@@ -59,7 +60,7 @@ async function toggle(row: Row) {
   const joined = isJoined(row)
   pendingId.value = row.id
   try {
-    await api(`/boards/${row.name}/subscribe`, { method: joined ? 'DELETE' : 'POST' })
+    await boards.setSubscribed(row.name, !joined)
     const next = new Set(subscribedIds.value)
     if (joined) next.delete(row.id)
     else next.add(row.id)
