@@ -9,6 +9,7 @@ const props = defineProps<{
 const emit = defineEmits<{ changed: [] }>()
 
 const api = useApi()
+const boards = useBoards()
 const auth = useAuthStore()
 const config = useRuntimeConfig()
 const { show: showToast } = useAppToast()
@@ -33,7 +34,7 @@ async function toggleSubscription() {
   if (isOwner.value) return
   pending.value = true
   try {
-    await api(`${base.value}/subscribe`, { method: isSubscribed.value ? 'DELETE' : 'POST' })
+    await boards.setSubscribed(props.community.name, !isSubscribed.value)
     isSubscribed.value = !isSubscribed.value
     emit('changed')
   } catch (error) {
@@ -95,6 +96,7 @@ function onDeleted() {
         </h1>
 
         <div
+          v-if="!isOwner"
           class="flex w-full items-center justify-center rounded-lg border overflow-hidden"
           :class="[
             isSubscribed ? 'border-red-500 dark:border-neutral-100' : 'border-primary-blue dark:border-neutral-100',

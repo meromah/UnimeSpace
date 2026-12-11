@@ -35,16 +35,22 @@ onMounted(() => {
   if (saved === 'posts' || saved === 'tests') type.value = saved
 })
 
-watch(type, (value, old) => {
+watch(type, (value) => {
   if (import.meta.client) localStorage.setItem(TYPE_KEY, value)
-  // a page number of the other tab means nothing here
-  if (old && route.query.page) router.replace({ query: { ...route.query, page: undefined } })
 })
+
+function selectType(id: 'posts' | 'tests') {
+  if (id === type.value) return
+  type.value = id
+  // A page number of the other tab means nothing here. Only on a click: the
+  // restore of the saved tab above must keep the page of a shared link.
+  if (route.query.page) router.replace({ query: { ...route.query, page: undefined } })
+}
 
 // One-shot: makes the next request rebuild the user's cached post feed.
 let rebuildFeed = false
 
-const { page, items, likedIds, hasMore, pending, refresh, remove } = await usePagedFeed<Post | Test>({
+const { page, items, likedIds, hasMore, pending, error, refresh, remove } = await usePagedFeed<Post | Test>({
   key: () => `home:${type.value}:${sort.value}:${auth.isLoggedIn}`,
   fetchPage: (page, limit) => {
     const rebuild = rebuildFeed
@@ -148,7 +154,7 @@ const feedTabs = [
             :class="type === tab.id
               ? 'text-neutral-900 dark:text-neutral-100'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300'"
-            @click="type = tab.id"
+            @click="selectType(tab.id)"
           >
             {{ tab.label }}
             <div
@@ -271,8 +277,14 @@ const feedTabs = [
         </div>
       </div>
 
+      <!-- A failed request must not look like an empty feed -->
+      <AppErrorDisplay
+        v-if="error"
+        :error="error"
+      />
+
       <!-- Cards -->
-      <div v-if="items.length">
+      <div v-else-if="items.length">
         <div
           v-for="item in items"
           :key="`${type}-${item.id}`"
