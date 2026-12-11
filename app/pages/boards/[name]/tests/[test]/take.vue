@@ -9,7 +9,7 @@ const boardName = route.params.name as string
 const testId = Number(route.params.test)
 
 // Independent requests: run them at the same time (the server render waits for the slower one).
-const [{ data: testData }, { data: questionsData, error: questionsError }] = await Promise.all([
+const [{ data: testData, error: testError }, { data: questionsData, error: questionsError }] = await Promise.all([
   useAsyncData(`take-test-${testId}`, () =>
     api<{ data: Test }>(`/boards/${boardName}/tests/${testId}`)
   ),
@@ -18,7 +18,7 @@ const [{ data: testData }, { data: questionsData, error: questionsError }] = awa
   )
 ])
 if (!testData.value?.data) {
-  throw createError({ statusCode: 404, statusMessage: 'Test not found' })
+  throw pageLoadError(testError.value, 'Test not found')
 }
 const test = computed(() => testData.value!.data)
 useSeoMeta({ title: () => `Taking: ${test.value.title}` })

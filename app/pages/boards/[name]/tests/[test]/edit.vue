@@ -10,7 +10,7 @@ const boardName = route.params.name as string
 const testId = Number(route.params.test)
 
 // Independent requests: run them at the same time (the server render waits for the slower one).
-const [{ data: testData, refresh: refreshTest }, { data: questionsData, refresh: refreshQuestions }] = await Promise.all([
+const [{ data: testData, error: testError, refresh: refreshTest }, { data: questionsData, refresh: refreshQuestions }] = await Promise.all([
   useAsyncData(`test-edit-${testId}`, () =>
     api<{ data: Test }>(`/boards/${boardName}/tests/${testId}`)
   ),
@@ -21,7 +21,7 @@ const [{ data: testData, refresh: refreshTest }, { data: questionsData, refresh:
 ])
 
 if (!testData.value?.data) {
-  throw createError({ statusCode: 404, statusMessage: 'Test not found' })
+  throw pageLoadError(testError.value, 'Test not found')
 }
 if (auth.user?.id !== testData.value.data.author_id) {
   throw createError({ statusCode: 403, statusMessage: 'Only the test author can manage this page.' })
