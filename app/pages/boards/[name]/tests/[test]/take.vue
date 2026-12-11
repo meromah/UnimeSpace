@@ -9,7 +9,7 @@ const boardName = route.params.name as string
 const testId = Number(route.params.test)
 
 // Independent requests: run them at the same time (the server render waits for the slower one).
-const [{ data: testData }, { data: questionsData }] = await Promise.all([
+const [{ data: testData }, { data: questionsData, error: questionsError }] = await Promise.all([
   useAsyncData(`take-test-${testId}`, () =>
     api<{ data: Test }>(`/boards/${boardName}/tests/${testId}`)
   ),
@@ -38,6 +38,8 @@ const now = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
 
 onMounted(async () => {
+  // Never start the clock on a test whose questions did not load.
+  if (questionsError.value) return
   const savedAnswers = localStorage.getItem(answersKey)
   if (savedAnswers) {
     try {
@@ -168,8 +170,13 @@ async function quitTest() {
 </script>
 
 <template>
+  <AppErrorDisplay
+    v-if="questionsError"
+    :error="questionsError"
+    title="Could not load the questions"
+  />
   <UContainer
-    v-if="test"
+    v-else-if="test"
     class="py-8 max-w-3xl space-y-6"
   >
     <div
