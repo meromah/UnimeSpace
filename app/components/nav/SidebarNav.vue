@@ -205,7 +205,7 @@ async function handleLogout() {
               icon="i-lucide-grid-3x3"
               :items="boardItems"
               :expanded="!!expanded.boards"
-              view-all-to="/boards"
+              view-all-to="/boards?sort=subscribed"
               @toggle="toggleSection"
               @navigate="closeMobileMenu"
             />

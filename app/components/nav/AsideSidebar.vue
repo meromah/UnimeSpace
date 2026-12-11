@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 1:1 port of AsidePanel.jsx (+ Announcements.jsx, skeletons) from the original React app.
 const api = useApi()
+const boards = useBoards()
 const auth = useAuthStore()
 const { show: showToast } = useAppToast()
 
@@ -45,7 +46,7 @@ async function toggleSubscription(c: Board) {
   const joined = isSubscribed(c)
   pending.value = pathOf(c)
   try {
-    await api(`${hrefOf(c)}/subscribe`, { method: joined ? 'DELETE' : 'POST' })
+    await boards.setSubscribed(c.name, !joined)
     if (joined) subscribed.value.delete(c.id)
     else subscribed.value.add(c.id)
   } catch (error) {

@@ -86,12 +86,11 @@ export function useBoards() {
     return api(`/boards/${name}/avatar`, { method: 'DELETE' })
   }
 
-  function subscribe(name: string) {
-    return api(`/boards/${name}/subscribe`, { method: 'POST' })
-  }
-
-  function unsubscribe(name: string) {
-    return api(`/boards/${name}/subscribe`, { method: 'DELETE' })
+  /** Join (true) or leave a board, then reload the sidebar's Joined Boards list. */
+  async function setSubscribed(name: string, subscribed: boolean) {
+    await api(`/boards/${name}/subscribe`, { method: subscribed ? 'POST' : 'DELETE' })
+    // not awaited: the button should not wait for the list
+    refreshNuxtData('sidebar-my-boards')
   }
 
   function mySubscriptions() {
@@ -111,8 +110,7 @@ export function useBoards() {
     deleteBanner,
     uploadAvatar,
     deleteAvatar,
-    subscribe,
-    unsubscribe,
+    setSubscribed,
     mySubscriptions
   }
 }
