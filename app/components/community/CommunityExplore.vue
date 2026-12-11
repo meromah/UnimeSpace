@@ -1,13 +1,12 @@
 <script setup lang="ts">
 // 1:1 port of ExploreBoards.jsx (React /b/all):
-// All / My boards / Subscribed, kept in ?sort=, with Join / Joined per row.
+// All / My boards / Subscribed as tabs, kept in ?sort=, with Join / Joined per row.
 // ?search= is extra: the sidebar search box still lands here until the
 // React /search page is ported.
 const api = useApi()
 const boards = useBoards()
 const auth = useAuthStore()
 const route = useRoute()
-const router = useRouter()
 
 const SORT_OPTIONS = computed(() => [
   { id: 'all', label: 'All', requiresAuth: false, emptyTitle: 'Nothing yet here!', emptyMessage: 'Be the first to create a board!' },
@@ -16,17 +15,16 @@ const SORT_OPTIONS = computed(() => [
 ])
 
 const search = computed(() => (typeof route.query.search === 'string' ? route.query.search.trim() : ''))
-const sort = computed({
-  get: () => {
-    const q = route.query.sort
-    const found = SORT_OPTIONS.value.find(o => o.id === q)
-    if (!found || (found.requiresAuth && !auth.isLoggedIn)) return 'all'
-    return found.id
-  },
-  set: (value: string) => {
-    router.replace({ query: { ...route.query, sort: value, search: undefined } })
-  }
+const sort = computed(() => {
+  const found = SORT_OPTIONS.value.find(o => o.id === route.query.sort)
+  if (!found || (found.requiresAuth && !auth.isLoggedIn)) return 'all'
+  return found.id
 })
+const tabs = computed(() => SORT_OPTIONS.value.filter(o => !o.requiresAuth || auth.isLoggedIn))
+// Links, so a filter can be opened in a new tab; picking one leaves the search.
+function tabLink(id: string) {
+  return { query: { sort: id === 'all' ? undefined : id } }
+}
 const current = computed(() => SORT_OPTIONS.value.find(o => o.id === sort.value)!)
 
 type Row = Board & { author?: AuthorRef | null }
@@ -141,15 +139,32 @@ useSeoMeta({ title: 'Explore Boards' })
       </p>
     </div>
 
-    <div class="flex items-center justify-between">
-      <h2 class="font-semibold text-neutral-900 dark:text-neutral-100">
-        {{ search ? `Results for "${search}"` : current.label }}
-      </h2>
-      <SortByMenu
-        v-model="sort"
-        :options="SORT_OPTIONS"
-      />
-    </div>
+    <!-- Logged out there is only "All": no tabs to choose from -->
+    <nav
+      v-if="tabs.length > 1"
+      class="flex gap-6 border-b border-neutral-200 dark:border-neutral-700"
+      aria-label="Filter boards"
+    >
+      <NuxtLink
+        v-for="t in tabs"
+        :key="t.id"
+        :to="tabLink(t.id)"
+        class="-mb-px pb-2 text-sm font-medium border-b-2 transition-colors"
+        :class="!search && sort === t.id
+          ? 'border-primary-blue text-neutral-900 dark:border-neutral-100 dark:text-neutral-100'
+          : 'border-transparent text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'"
+        :aria-current="!search && sort === t.id ? 'page' : 'false'"
+      >
+        {{ t.label }}
+      </NuxtLink>
+    </nav>
+
+    <h2
+      v-if="search || tabs.length === 1"
+      class="font-semibold text-neutral-900 dark:text-neutral-100"
+    >
+      {{ search ? `Results for "${search}"` : current.label }}
+    </h2>
 
     <div
       v-if="rows.length"
